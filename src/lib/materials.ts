@@ -102,7 +102,10 @@ export async function changeMaterial(editorId: string, kind: MaterialKind, id: s
         await freezeLegacyWordSessions(tx, undefined, kind === "WORD" ? { lexemeId: Number(id) } : { occurrenceId: Number(id) });
       }
       if (kind === "SENTENCE") await tx.sentenceSegment.update({ where: { id }, data: { englishTranslation: content.english, indonesianTranslation: content.indonesian || null, acceptedAnswers: content.alternatives, explanation: content.explanation || null, translationSource: content.source, sourceUrl: content.sourceUrl } });
-      else if (kind === "WORD") await tx.lexeme.update({ where: { id: Number(id) }, data: { englishPrimary: content.english, englishAlternatives: JSON.stringify(content.alternatives), indonesian: content.indonesian || null, reviewStatus: "REVIEWED" } });
+      else if (kind === "WORD") {
+        await tx.lexeme.update({ where: { id: Number(id) }, data: { englishPrimary: content.english, englishAlternatives: JSON.stringify(content.alternatives), indonesian: content.indonesian || null } });
+        await tx.lexeme.updateMany({ where: { id: Number(id), reviewStatus: "PROVISIONAL" }, data: { reviewStatus: "REVIEWED" } });
+      }
       else await tx.wordOccurrence.update({ where: { id: Number(id) }, data: { curatedEnglish: content.english, curatedIndonesian: content.indonesian || null, curatedAlternatives: content.alternatives } });
     }
     if (!current.version) await tx.materialRevision.create({ data: { documentId: current.id, version: 0, action: "ORIGINAL", content: current.original as Prisma.InputJsonValue, editorId } });

@@ -45,7 +45,7 @@ export function wordContextCorrection(location?: string, arabic?: string) {
 
 export function resolveWordQuizContent(occurrence: OccurrenceMeaning, lexeme: LexemeMeaning, legacy = false) {
   const specific = legacy ? undefined : wordContextCorrection(occurrence.location, occurrence.arabic);
-  const useGeneral = legacy || lexeme.reviewStatus === "REVIEWED" || lexeme.reviewStatus === "FINAL" || !occurrence.sourceEnglish;
+  const useGeneral = legacy || lexeme.reviewStatus === "VERIFIED" || lexeme.reviewStatus === "REVIEWED" || lexeme.reviewStatus === "FINAL" || !occurrence.sourceEnglish;
   const english = occurrence.curatedEnglish ?? specific?.english ?? (useGeneral ? lexeme.englishPrimary ?? occurrence.sourceEnglish : occurrence.sourceEnglish);
   const alternatives = occurrence.curatedAlternatives != null
     ? wordAlternatives(occurrence.curatedAlternatives)
