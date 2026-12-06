@@ -80,6 +80,9 @@ model WordOccurrence {
   transliteration  String?
   sourceEnglish    String?
   sourceIndonesian String?
+  curatedEnglish String?
+  curatedIndonesian String?
+  curatedAlternatives Json?
   contextArabic    String?
   audioUrl         String?
   createdAt        DateTime @default(now())
@@ -243,7 +246,9 @@ model TafsirPassageVocabulary {
 
 model User {
   id           String   @id @default(cuid())
-  email        String   @unique
+  email        String?  @unique
+  username     String?  @unique
+  role         String   @default("USER")
   passwordHash String
   displayName  String?  @map("name")
   createdAt    DateTime @default(now())
@@ -251,6 +256,34 @@ model User {
 
   learner  Learner?
   sessions AuthSession[]
+  materialRevisions MaterialRevision[]
+}
+
+model MaterialDocument {
+  id String @id @default(cuid())
+  kind String
+  targetId String
+  version Int @default(0)
+  original Json
+  published Json?
+  draft Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  revisions MaterialRevision[]
+  @@unique([kind, targetId])
+}
+
+model MaterialRevision {
+  id String @id @default(cuid())
+  documentId String
+  version Int
+  action String
+  content Json
+  editorId String
+  createdAt DateTime @default(now())
+  document MaterialDocument @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  editor User @relation(fields: [editorId], references: [id], onDelete: Restrict)
+  @@unique([documentId, version])
 }
 
 model AuthSession {

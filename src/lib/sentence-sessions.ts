@@ -4,6 +4,8 @@ import { ensureLearner, nextStreak } from "@/lib/learner";
 import { nextReview } from "@/lib/srs";
 import { masteryFromProgress } from "@/lib/mastery";
 import { alignedWordAudio } from "@/lib/audio";
+import { resolveWordBreakdownContent } from "@/lib/word-content";
+import { MaterialContent } from "@/lib/material-validation";
 import { missingPhrase, publicQuestion, sentenceScheduleApplies, sentenceSessionProgress, shuffled, translationMatches, type SentenceMode, type SentenceQuestion } from "@/lib/sentence-quiz";
 
 export class SentenceError extends Error {
@@ -11,7 +13,7 @@ export class SentenceError extends Error {
 }
 const segmentInclude = {
   page: true, verse: true,
-  words: { include: { occurrence: { include: { lexeme: { select: { root: true, partOfSpeech: true } } } } } }
+  words: { include: { occurrence: { include: { lexeme: { select: { root: true, partOfSpeech: true, englishPrimary: true, indonesian: true, englishAlternatives: true } } } } } }
 } satisfies Prisma.SentenceSegmentInclude;
 const candidateSelect = { id: true, arabicText: true, englishTranslation: true, verse: { select: { surah: true, ayahNumber: true, arabicText: true } } } satisfies Prisma.SentenceSegmentSelect;
 type Candidate = Prisma.SentenceSegmentGetPayload<{ select: typeof candidateSelect }>;
@@ -42,10 +44,18 @@ export async function createSentenceSession(learnerId: string, input: { requestI
     }, include: segmentInclude, orderBy: [{ page: { mushafPage: "asc" } }, { segmentOrder: "asc" }], take: 100
   });
   if (!segments.length) throw new SentenceError("No curated sentences are available for this selection.");
-  const [pool, masteredProgress] = await Promise.all([
+  const [pool, masteredProgress, publishedWords] = await Promise.all([
     prisma.sentenceSegment.findMany({ where: { curationStatus: "READY", englishTranslation: { not: null }, verse: { surah: { in: [...new Set(segments.map((item) => item.verse.surah))] } } }, select: candidateSelect, take: 300, orderBy: { segmentOrder: "asc" } }),
-    prisma.sentenceProgress.findMany({ where: { learnerId, segmentId: { in: segments.map((segment) => segment.id) }, masteryLevel: "MASTERED" }, select: { segmentId: true } })
+    prisma.sentenceProgress.findMany({ where: { learnerId, segmentId: { in: segments.map((segment) => segment.id) }, masteryLevel: "MASTERED" }, select: { segmentId: true } }),
+    prisma.materialDocument.findMany({ where: { OR: [
+      { kind: "WORD", targetId: { in: [...new Set(segments.flatMap((segment) => segment.words.map(({ occurrence }) => String(occurrence.lexemeId))))] } },
+      { kind: "OCCURRENCE", targetId: { in: segments.flatMap((segment) => segment.words.map(({ occurrence }) => String(occurrence.id))) } }
+    ], published: { not: Prisma.DbNull } }, select: { kind: true, targetId: true, published: true } })
   ]);
+  const wordEdits = new Map(publishedWords.flatMap((word) => {
+    const parsed = MaterialContent.safeParse(word.published);
+    return parsed.success ? [[`${word.kind}:${word.targetId}`, parsed.data] as const] : [];
+  }));
   const plan: SentenceQuestion[] = [];
   const masteredBefore = new Set(masteredProgress.map((progress) => progress.segmentId));
   for (const segment of shuffled(segments)) {
@@ -62,13 +72,17 @@ export async function createSentenceSession(learnerId: string, input: { requestI
     plan.push({
       key: segment.id, segmentId: segment.id, page: segment.page.mushafPage, reference: `${segment.verse.surah}:${segment.verse.ayahNumber}`, arabic: segment.arabicText,
       wasMastered: masteredBefore.has(segment.id),
+      materialVersion: segment.updatedAt.toISOString(),
       english: segment.englishTranslation!, expected, accepted: input.mode === "TYPING" && Array.isArray(segment.acceptedAnswers) ? segment.acceptedAnswers.filter((answer): answer is string => typeof answer === "string") : [],
       options: input.mode === "TYPING" ? [] : shuffled([expected, ...distractors]), context: segment.verse.arabicText,
       previous: pool.find((candidate) => candidate.verse.surah === segment.verse.surah && candidate.verse.ayahNumber === segment.verse.ayahNumber - 1)?.verse.arabicText ?? null,
       following: pool.find((candidate) => candidate.verse.surah === segment.verse.surah && candidate.verse.ayahNumber === segment.verse.ayahNumber + 1)?.verse.arabicText ?? null,
       translationSource: segment.translationSource!, sourceUrl: segment.sourceUrl, explanation: segment.explanation ?? segment.contextNote,
       audioUrl: segment.audioVerified ? segment.audioUrl : null, phrasePrompt: input.mode === "MISSING_PHRASE" ? phrase!.prompt : null,
-      words: segment.words.sort((a, b) => a.occurrence.wordPosition - b.occurrence.wordPosition).map(({ occurrence: word }) => ({ arabic: word.arabic, english: word.sourceEnglish, root: word.lexeme.root, morphology: word.lexeme.partOfSpeech, audioUrl: alignedWordAudio(word.audioUrl, word.location) }))
+      words: segment.words.sort((a, b) => a.occurrence.wordPosition - b.occurrence.wordPosition).map(({ occurrence: word }) => {
+        const edit = wordEdits.get(`OCCURRENCE:${word.id}`) ?? wordEdits.get(`WORD:${word.lexemeId}`);
+        return { arabic: word.arabic, english: edit?.english ?? resolveWordBreakdownContent(word, word.lexeme).english, root: word.lexeme.root, morphology: word.lexeme.partOfSpeech, audioUrl: alignedWordAudio(word.audioUrl, word.location), occurrenceId: word.id, lexemeId: word.lexemeId, ...(edit ? { explanation: edit.explanation, source: edit.source, sourceUrl: edit.sourceUrl } : {}) };
+      })
     });
   }
   if (input.mode === "MATCH") {
@@ -93,12 +107,12 @@ export async function getSentenceSession(learnerId: string, id: string) {
   const session = await prisma.sentenceQuizSession.findFirst({ where: { id, learnerId }, include: { attempts: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } } });
   if (!session) throw new SentenceError("Session not found.", 404);
   const data = serializeSentenceSession(session);
-  const legacy = data.questions.filter((question) => question.words.some((word) => word.audioUrl === undefined));
+  const legacy = data.questions.filter((question) => question.words.some((word) => word.audioUrl === undefined || word.occurrenceId === undefined));
   if (legacy.length) {
-    const links = await prisma.sentenceSegmentWord.findMany({ where: { segmentId: { in: legacy.map((question) => question.segmentId) } }, select: { segmentId: true, occurrence: { select: { arabic: true, location: true, wordPosition: true, audioUrl: true } } }, orderBy: { occurrence: { wordPosition: "asc" } } });
+    const links = await prisma.sentenceSegmentWord.findMany({ where: { segmentId: { in: legacy.map((question) => question.segmentId) } }, select: { segmentId: true, occurrence: { select: { id: true, lexemeId: true, arabic: true, location: true, wordPosition: true, audioUrl: true } } }, orderBy: { occurrence: { wordPosition: "asc" } } });
     for (const question of legacy) {
       const words = links.filter((link) => link.segmentId === question.segmentId);
-      question.words = question.words.map((word, index) => ({ ...word, audioUrl: words[index]?.occurrence.arabic === word.arabic ? alignedWordAudio(words[index].occurrence.audioUrl, words[index].occurrence.location) : null }));
+      question.words = question.words.map((word, index) => words[index]?.occurrence.arabic === word.arabic ? { ...word, occurrenceId: words[index].occurrence.id, lexemeId: words[index].occurrence.lexemeId, audioUrl: word.audioUrl === undefined ? alignedWordAudio(words[index].occurrence.audioUrl, words[index].occurrence.location) : word.audioUrl } : word);
     }
   }
   return data;

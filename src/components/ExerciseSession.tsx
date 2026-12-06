@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import MaterialEditLink from "@/components/MaterialEditLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, RotateCcw, Star, Volume2, X } from "lucide-react";
 import type { CourseWord } from "@/lib/course";
 import type { AttemptInput } from "@/lib/progress";
 import { normalizeArabic } from "@/lib/arabic";
+import { normalizeWordEnglish as normalizeEnglish } from "@/lib/word-content";
 import { wordAudioUrl } from "@/lib/audio";
 import { announceProgressUpdated } from "@/lib/progress-client";
 import { speakEnglish } from "@/lib/speech";
@@ -14,10 +16,6 @@ import { advanceMasteryQueue } from "@/lib/mastery-queue";
 
 type QuestionType = "ARABIC_TO_ENGLISH" | "ENGLISH_TO_ARABIC" | "CONTEXT";
 type Question = { type: QuestionType; word: CourseWord };
-
-function normalizeEnglish(value: string) {
-  return value.toLowerCase().replace(/[^a-z0-9\s'-]/g, " ").replace(/\s+/g, " ").trim().replace(/^(the|a|an|to)\s+/, "");
-}
 
 function seededShuffle<T>(input: T[], seed: number) {
   const copy = [...input];
@@ -35,7 +33,7 @@ function optionsFor(word: CourseWord, words: CourseWord[], direction: "en" | "ar
   const pool = words
     .filter((candidate) => candidate.lexemeId !== word.lexemeId)
     .map((candidate) => direction === "en" ? candidate.english : candidate.arabic)
-    .filter(Boolean);
+    .filter((value) => Boolean(value) && (direction === "en" ? ![word.english, ...word.alternatives].some((accepted) => normalizeEnglish(value) === normalizeEnglish(accepted)) : normalizeArabic(value) !== normalizeArabic(correct)));
   const seed = word.lexemeId * 37 + (direction === "en" ? 11 : 23);
   return seededShuffle([correct, ...seededShuffle([...new Set(pool)], seed).slice(0, 3)], seed + 7);
 }
@@ -81,7 +79,7 @@ function MatchingRound({ words, onAttempt, onDone, attemptCount, correctAttempts
   }
 
   function resolve(arabicWord: CourseWord, englishWord: CourseWord) {
-    if (arabicWord.lexemeId === englishWord.lexemeId) {
+    if ([arabicWord.english, ...arabicWord.alternatives].some((accepted) => normalizeEnglish(accepted) === normalizeEnglish(englishWord.english))) {
       const next = new Set(matched).add(arabicWord.lexemeId);
       setMatched(next);
       onAttempt(arabicWord, "MATCH", true, englishWord.english, 0);
@@ -170,7 +168,7 @@ function MatchingRound({ words, onAttempt, onDone, attemptCount, correctAttempts
 }
 
 export default function ExerciseSession({
-  words,
+  words: initialWords,
   unitNumber,
   lesson,
   lessonCount,
@@ -192,6 +190,7 @@ export default function ExerciseSession({
   doneHref?: string;
   doneLabel?: string;
 }) {
+  const [words, setWords] = useState(initialWords);
   const [stage, setStage] = useState<"learn" | "match" | "quiz" | "done">("learn");
   const [questionQueue, setQuestionQueue] = useState<Question[]>(() => seededShuffle(words.flatMap((word) => [
     { type: "ARABIC_TO_ENGLISH" as const, word },
@@ -232,9 +231,17 @@ export default function ExerciseSession({
     setStarting(true); setSaveError("");
     try {
       const kind = isCheckpoint ? "CHECKPOINT" : isRepeat ? "REPEAT" : "LESSON";
-      const response = await fetch("/api/study-sessions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, unitNumber, lesson, ...(isRepeat ? { wordIds: words.map((word) => word.lexemeId) } : {}) }) });
+      const response = await fetch("/api/study-sessions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, unitNumber, lesson, ...(isRepeat ? { wordIds: words.map((word) => word.lexemeId), occurrenceIds: words.map((word) => word.occurrenceId) } : {}) }) });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || typeof payload.id !== "string") throw new Error(payload.error || "Study session could not be started.");
+      const snapshots = new Map<number, Partial<CourseWord>>((payload.words as CourseWord[]).map((word) => [word.lexemeId, word]));
+      const frozenWords = words.map((word) => ({ ...word, ...snapshots.get(word.lexemeId), alternatives: snapshots.get(word.lexemeId)?.alternatives ?? [word.english] }));
+      setWords(frozenWords);
+      setQuestionQueue(seededShuffle(frozenWords.flatMap((word) => [
+        { type: "ARABIC_TO_ENGLISH" as const, word },
+        { type: "ENGLISH_TO_ARABIC" as const, word },
+        { type: "CONTEXT" as const, word }
+      ]), unitNumber * 1000 + lesson));
       studySessionId.current = payload.id;
       setStage("match");
     } catch (error) { setSaveError(error instanceof Error ? error.message : "Study session could not be started."); }
@@ -267,6 +274,7 @@ export default function ExerciseSession({
                 </div>
               </div>
               {word.indonesian ? <span className="helper">Indonesian <span aria-hidden="true">&middot;</span> {word.indonesian}</span> : null}
+              <div className="toolbar"><MaterialEditLink kind="WORD" id={word.lexemeId} label="Edit general meaning" /><MaterialEditLink kind="OCCURRENCE" id={word.occurrenceId} label="Edit meaning in this ayah" /></div>
               <div className="word-meta">
                 {word.root ? <span>Root <span aria-hidden="true">&middot;</span> {word.root}</span> : null}
                 {word.partOfSpeech ? <span>{word.partOfSpeech}</span> : null}
@@ -448,7 +456,7 @@ export default function ExerciseSession({
       {feedback ? (
         <div className={`feedback ${feedback.correct ? "feedback-good" : "feedback-bad"}`} role="status" aria-live="polite">
           <span className="feedback-icon" aria-hidden="true">{feedback.correct ? <Check size={22} /> : <X size={22} />}</span>
-          <div><strong>{feedback.correct ? "Correct" : "Not quite"}</strong><span>Correct answer: {feedback.expected}</span>{question.word.indonesian ? <span className="helper">Indonesian <span aria-hidden="true">&middot;</span> {question.word.indonesian}</span> : null}</div>
+          <div><strong>{feedback.correct ? "Correct" : "Not quite"}</strong><span>Correct answer: {feedback.expected}</span>{question.word.indonesian ? <span className="helper">Indonesian <span aria-hidden="true">&middot;</span> {question.word.indonesian}</span> : null}<div className="toolbar"><MaterialEditLink kind="WORD" id={question.word.lexemeId} label="Edit general meaning" /><MaterialEditLink kind="OCCURRENCE" id={question.word.occurrenceId} label="Edit meaning in this ayah" /></div></div>
           <button type="button" className="button button-primary feedback-next" disabled={saving} onClick={() => void next()}>{saving ? "Saving progress..." : feedback.correct ? questionQueue.length === 1 ? "Finish" : "Next" : "Practice again later"}{!saving ? <ArrowRight size={18} /> : null}</button>
         </div>
       ) : null}

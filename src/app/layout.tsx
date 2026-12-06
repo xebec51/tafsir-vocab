@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Amiri_Quran } from "next/font/google";
 import AppHeader from "@/components/AppHeader";
+import AccountProvider from "@/components/AccountProvider";
 import "./globals.css";
 
 const arabicFont = Amiri_Quran({
@@ -27,7 +28,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={arabicFont.variable}>
-      <body><AppHeader />{children}</body>
+      <body><AccountProvider><AppHeader />{children}</AccountProvider></body>
     </html>
   );
 }

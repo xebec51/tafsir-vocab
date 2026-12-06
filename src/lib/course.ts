@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { resolveWordQuizContent } from "@/lib/word-content";
 
 export type CourseWord = {
   lexemeId: number;
@@ -18,16 +19,6 @@ export type CourseWord = {
   courseStatus: string;
   masteryLevel: string;
 };
-
-function parseAlternatives(raw: string, primary: string | null) {
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    const list = Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
-    return [...new Set([...(primary ? [primary] : []), ...list])];
-  } catch {
-    return primary ? [primary] : [];
-  }
-}
 
 export async function getUnitCourse(unitNumber: number, learnerId: string) {
   const page = await prisma.page.findUnique({
@@ -64,6 +55,9 @@ export async function getUnitCourse(unitNumber: number, learnerId: string) {
           arabic: true,
           transliteration: true,
           sourceIndonesian: true,
+          curatedEnglish: true,
+          curatedIndonesian: true,
+          curatedAlternatives: true,
           contextArabic: true,
           audioUrl: true,
           lexeme: {
@@ -92,7 +86,7 @@ export async function getUnitCourse(unitNumber: number, learnerId: string) {
   const words: CourseWord[] = [];
   for (const occurrence of occurrences) {
     const lexeme = occurrence.lexeme;
-    if (seen.has(lexeme.id) || !lexeme.englishPrimary) continue;
+    if (seen.has(lexeme.id) || !resolveWordQuizContent(occurrence, lexeme).english) continue;
     seen.add(lexeme.id);
     words.push({
       lexemeId: lexeme.id,
@@ -104,9 +98,8 @@ export async function getUnitCourse(unitNumber: number, learnerId: string) {
       root: lexeme.root,
       partOfSpeech: lexeme.partOfSpeech,
       transliteration: occurrence.transliteration,
-      english: lexeme.englishPrimary,
-      alternatives: parseAlternatives(lexeme.englishAlternatives, lexeme.englishPrimary),
-      indonesian: lexeme.indonesian ?? occurrence.sourceIndonesian,
+      ...resolveWordQuizContent(occurrence, lexeme),
+      english: resolveWordQuizContent(occurrence, lexeme).english!,
       contextArabic: occurrence.contextArabic,
       audioUrl: occurrence.audioUrl,
       courseStatus: lexeme.courseStatus,
@@ -164,7 +157,7 @@ export async function getReviewWords(learnerId: string, limit = 20) {
       learnerId,
       nextReviewAt: { lte: now },
       lexeme: {
-        englishPrimary: { not: null },
+        OR: [{ englishPrimary: { not: null } }, { occurrences: { some: { page: { juzId: 14 }, curatedEnglish: { not: null } } } }],
         occurrences: { some: { page: { juzId: 14 } } }
       }
     },
@@ -177,7 +170,7 @@ export async function getReviewWords(learnerId: string, limit = 20) {
 
   return rows.flatMap((row) => {
     const occurrence = row.lexeme.occurrences[0];
-    if (!occurrence || !row.lexeme.englishPrimary) return [];
+    if (!occurrence || !resolveWordQuizContent(occurrence, row.lexeme).english) return [];
     return [{
       lexemeId: row.lexemeId,
       occurrenceId: occurrence.id,
@@ -188,9 +181,8 @@ export async function getReviewWords(learnerId: string, limit = 20) {
       root: row.lexeme.root,
       partOfSpeech: row.lexeme.partOfSpeech,
       transliteration: occurrence.transliteration,
-      english: row.lexeme.englishPrimary,
-      alternatives: parseAlternatives(row.lexeme.englishAlternatives, row.lexeme.englishPrimary),
-      indonesian: row.lexeme.indonesian ?? occurrence.sourceIndonesian,
+      ...resolveWordQuizContent(occurrence, row.lexeme),
+      english: resolveWordQuizContent(occurrence, row.lexeme).english!,
       contextArabic: occurrence.contextArabic,
       audioUrl: occurrence.audioUrl,
       courseStatus: row.lexeme.courseStatus,
@@ -204,19 +196,19 @@ export async function getWeakReviewWords(learnerId: string, limit = 30) {
     where: {
       learnerId,
       weakReviewRequired: { gt: 0 },
-      lexeme: { englishPrimary: { not: null }, occurrences: { some: { page: { juzId: 14 } } } }
+      lexeme: { OR: [{ englishPrimary: { not: null } }, { occurrences: { some: { page: { juzId: 14 }, curatedEnglish: { not: null } } } }], occurrences: { some: { page: { juzId: 14 } } } }
     },
     include: { lexeme: { include: { occurrences: { where: { page: { juzId: 14 } }, take: 1, orderBy: { id: "asc" } } } } },
     orderBy: [{ weakReviewPassed: "asc" }, { wrongCount: "desc" }]
   });
   return rows.filter((row) => row.weakReviewPassed < row.weakReviewRequired).slice(0, limit).flatMap((row) => {
     const occurrence = row.lexeme.occurrences[0];
-    if (!occurrence || !row.lexeme.englishPrimary) return [];
+    if (!occurrence || !resolveWordQuizContent(occurrence, row.lexeme).english) return [];
     return [{
       lexemeId: row.lexemeId, occurrenceId: occurrence.id, location: occurrence.location, verseKey: occurrence.verseKey,
       arabic: occurrence.arabic, lemma: row.lexeme.lemma, root: row.lexeme.root, partOfSpeech: row.lexeme.partOfSpeech,
-      transliteration: occurrence.transliteration, english: row.lexeme.englishPrimary,
-      alternatives: parseAlternatives(row.lexeme.englishAlternatives, row.lexeme.englishPrimary), indonesian: row.lexeme.indonesian ?? occurrence.sourceIndonesian,
+      transliteration: occurrence.transliteration, ...resolveWordQuizContent(occurrence, row.lexeme),
+      english: resolveWordQuizContent(occurrence, row.lexeme).english!,
       contextArabic: occurrence.contextArabic, audioUrl: occurrence.audioUrl, courseStatus: row.lexeme.courseStatus, masteryLevel: row.masteryLevel
     } satisfies CourseWord];
   });
@@ -227,7 +219,7 @@ export async function countLearnedWords(learnerId: string) {
     where: {
       learnerId,
       OR: [{ correctCount: { gt: 0 } }, { wrongCount: { gt: 0 } }],
-      lexeme: { englishPrimary: { not: null }, occurrences: { some: { page: { juzId: 14 } } } }
+      lexeme: { OR: [{ englishPrimary: { not: null } }, { occurrences: { some: { page: { juzId: 14 }, curatedEnglish: { not: null } } } }], occurrences: { some: { page: { juzId: 14 } } } }
     }
   });
 }
@@ -238,7 +230,7 @@ export async function getLearnedWords(learnerId: string, options?: { skip?: numb
       learnerId,
       OR: [{ correctCount: { gt: 0 } }, { wrongCount: { gt: 0 } }],
       lexeme: {
-        englishPrimary: { not: null },
+        OR: [{ englishPrimary: { not: null } }, { occurrences: { some: { page: { juzId: 14 }, curatedEnglish: { not: null } } } }],
         occurrences: { some: { page: { juzId: 14 } } }
       }
     },
@@ -253,7 +245,7 @@ export async function getLearnedWords(learnerId: string, options?: { skip?: numb
 
   return rows.flatMap((row) => {
     const occurrence = row.lexeme.occurrences[0];
-    if (!occurrence || !row.lexeme.englishPrimary) return [];
+    if (!occurrence || !resolveWordQuizContent(occurrence, row.lexeme).english) return [];
     return [{
       lexemeId: row.lexemeId,
       occurrenceId: occurrence.id,
@@ -264,9 +256,8 @@ export async function getLearnedWords(learnerId: string, options?: { skip?: numb
       root: row.lexeme.root,
       partOfSpeech: row.lexeme.partOfSpeech,
       transliteration: occurrence.transliteration,
-      english: row.lexeme.englishPrimary,
-      alternatives: parseAlternatives(row.lexeme.englishAlternatives, row.lexeme.englishPrimary),
-      indonesian: row.lexeme.indonesian ?? occurrence.sourceIndonesian,
+      ...resolveWordQuizContent(occurrence, row.lexeme),
+      english: resolveWordQuizContent(occurrence, row.lexeme).english!,
       contextArabic: occurrence.contextArabic,
       audioUrl: occurrence.audioUrl,
       courseStatus: row.lexeme.courseStatus,
@@ -287,7 +278,7 @@ export async function getCourseDistractorWords(learnerId: string, limit = 80) {
   const occurrences = await prisma.wordOccurrence.findMany({
     where: {
       page: { juzId: 14 },
-      lexeme: { englishPrimary: { not: null } }
+      OR: [{ curatedEnglish: { not: null } }, { lexeme: { englishPrimary: { not: null } } }]
     },
     include: {
       lexeme: {
@@ -304,7 +295,7 @@ export async function getCourseDistractorWords(learnerId: string, limit = 80) {
   const words: CourseWord[] = [];
   for (const occurrence of occurrences) {
     const lexeme = occurrence.lexeme;
-    if (seen.has(lexeme.id) || !lexeme.englishPrimary) continue;
+    if (seen.has(lexeme.id) || !resolveWordQuizContent(occurrence, lexeme).english) continue;
     seen.add(lexeme.id);
     words.push({
       lexemeId: lexeme.id,
@@ -316,9 +307,8 @@ export async function getCourseDistractorWords(learnerId: string, limit = 80) {
       root: lexeme.root,
       partOfSpeech: lexeme.partOfSpeech,
       transliteration: occurrence.transliteration,
-      english: lexeme.englishPrimary,
-      alternatives: parseAlternatives(lexeme.englishAlternatives, lexeme.englishPrimary),
-      indonesian: lexeme.indonesian ?? occurrence.sourceIndonesian,
+      ...resolveWordQuizContent(occurrence, lexeme),
+      english: resolveWordQuizContent(occurrence, lexeme).english!,
       contextArabic: occurrence.contextArabic,
       audioUrl: occurrence.audioUrl,
       courseStatus: lexeme.courseStatus,
@@ -334,7 +324,7 @@ export async function getJuzCourseWords(learnerId: string, limit?: number) {
   const occurrences = await prisma.wordOccurrence.findMany({
     where: {
       page: { juzId: 14 },
-      lexeme: { englishPrimary: { not: null } }
+      OR: [{ curatedEnglish: { not: null } }, { lexeme: { englishPrimary: { not: null } } }]
     },
     include: {
       lexeme: {
@@ -350,7 +340,7 @@ export async function getJuzCourseWords(learnerId: string, limit?: number) {
   const words: CourseWord[] = [];
   for (const occurrence of occurrences) {
     const lexeme = occurrence.lexeme;
-    if (seen.has(lexeme.id) || !lexeme.englishPrimary) continue;
+    if (seen.has(lexeme.id) || !resolveWordQuizContent(occurrence, lexeme).english) continue;
     seen.add(lexeme.id);
     words.push({
       lexemeId: lexeme.id,
@@ -362,9 +352,8 @@ export async function getJuzCourseWords(learnerId: string, limit?: number) {
       root: lexeme.root,
       partOfSpeech: lexeme.partOfSpeech,
       transliteration: occurrence.transliteration,
-      english: lexeme.englishPrimary,
-      alternatives: parseAlternatives(lexeme.englishAlternatives, lexeme.englishPrimary),
-      indonesian: lexeme.indonesian ?? occurrence.sourceIndonesian,
+      ...resolveWordQuizContent(occurrence, lexeme),
+      english: resolveWordQuizContent(occurrence, lexeme).english!,
       contextArabic: occurrence.contextArabic,
       audioUrl: occurrence.audioUrl,
       courseStatus: lexeme.courseStatus,

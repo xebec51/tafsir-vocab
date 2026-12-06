@@ -39,4 +39,18 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:core
       - run: npm run test:sentences
+      - run: npm run test:materials
+      - run: npm run test:words
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Test material editor in the production server
+        run: |
+          npm run start -- --port 3100 > /tmp/tafsir-vocab.log 2>&1 &
+          node --input-type=module -e 'for (let attempt = 0; attempt < 60; attempt++) { try { if ((await fetch("http://localhost:3100/auth")).ok) process.exit(0); } catch {} await new Promise(resolve => setTimeout(resolve, 1000)); } process.exit(1);'
+          npm run test:e2e -- material-editor.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: material-editor-browser-results
+          path: test-results/
+          if-no-files-found: ignore

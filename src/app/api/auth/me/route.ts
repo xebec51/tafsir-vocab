@@ -9,7 +9,9 @@ export async function GET() {
     user: {
       id: identity.user.id,
       email: identity.user.email,
-      displayName: identity.user.displayName ?? identity.user.email.split("@")[0] ?? "Learner"
+      username: identity.user.username,
+      role: identity.user.role,
+      displayName: identity.user.displayName ?? identity.user.username ?? identity.user.email?.split("@")[0] ?? "Learner"
     },
     progress: identity.learner ? {
       xp: identity.learner.xp,

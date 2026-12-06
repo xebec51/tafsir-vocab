@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { resolveWordQuizContent } from "@/lib/word-content";
 
 export async function GET(
   _request: Request,
@@ -58,11 +59,9 @@ export async function GET(
       lemma: occurrence.lexeme.lemma,
       root: occurrence.lexeme.root,
       partOfSpeech: occurrence.lexeme.partOfSpeech,
-      englishPrimary: occurrence.lexeme.englishPrimary,
-      englishAlternatives: JSON.parse(
-        occurrence.lexeme.englishAlternatives || "[]"
-      ),
-      indonesian: occurrence.lexeme.indonesian,
+      englishPrimary: resolveWordQuizContent(occurrence, occurrence.lexeme).english,
+      englishAlternatives: resolveWordQuizContent(occurrence, occurrence.lexeme).alternatives,
+      indonesian: resolveWordQuizContent(occurrence, occurrence.lexeme).indonesian,
       courseStatus: occurrence.lexeme.courseStatus,
       reviewStatus: occurrence.lexeme.reviewStatus,
       contextArabic: occurrence.contextArabic

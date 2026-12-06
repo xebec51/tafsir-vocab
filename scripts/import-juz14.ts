@@ -1,8 +1,9 @@
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import { cleanGloss, courseStatusFor, normalizeArabic } from "../src/lib/arabic";
 import { getVersesByPage, QuranVerse, QuranWord } from "../src/lib/quran-api";
 
 const prisma = new PrismaClient();
+const curatedWordKeys = new Set<string>();
 
 const SURAH_NAMES: Record<number, string> = {
   15: "Al-Hijr",
@@ -126,13 +127,14 @@ async function importPage(unitNumber: number, mushafPage: number) {
     const courseStatus = courseStatusFor(arabic, english);
 
     const lexemeKey = `surface:${normalizedArabic}`;
+    const hasPublishedEdit = curatedWordKeys.has(lexemeKey);
 
     const lexeme = await prisma.lexeme.upsert({
       where: { key: lexemeKey },
       update: {
         arabicDisplay: arabic,
-        englishPrimary: english ?? undefined,
-        indonesian: indonesian ?? undefined,
+        englishPrimary: hasPublishedEdit ? undefined : english ?? undefined,
+        indonesian: hasPublishedEdit ? undefined : indonesian ?? undefined,
         courseStatus:
           courseStatus === "CORE" ? "CORE" : undefined
       },
@@ -207,6 +209,9 @@ async function importPage(unitNumber: number, mushafPage: number) {
 }
 
 async function main() {
+  const edits = await prisma.materialDocument.findMany({ where: { kind: "WORD", published: { not: Prisma.DbNull } }, select: { targetId: true } });
+  const curated = await prisma.lexeme.findMany({ where: { id: { in: edits.map((edit) => Number(edit.targetId)).filter(Number.isSafeInteger) } }, select: { key: true } });
+  for (const item of curated) curatedWordKeys.add(item.key);
   const juz = await prisma.juz.findUnique({ where: { number: 14 } });
   if (!juz) {
     throw new Error("Run `npm run db:seed` before importing Juz 14.");

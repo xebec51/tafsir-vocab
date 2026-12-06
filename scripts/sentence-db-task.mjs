@@ -12,15 +12,21 @@ if (branchHost) {
 }
 const env = { ...process.env, DATABASE_URL: url.toString() };
 if (branchHost && task === "test") env.SENTENCE_TEST_DATABASE = "1";
+if (branchHost && task === "materialtest") env.SENTENCE_TEST_DATABASE = "1";
+if (branchHost && task === "wordtest") env.SENTENCE_TEST_DATABASE = "1";
+if (branchHost && task === "e2e") env.SENTENCE_TEST_DATABASE = "1";
 const commands = {
+  wordtest: ["node_modules/tsx/dist/cli.mjs", "--test", "tests/word-sessions.integration.test.ts"],
   migrate: ["node_modules/prisma/build/index.js", "migrate", "deploy"],
+  admin: ["node_modules/tsx/dist/cli.mjs", "scripts/create-admin.ts"],
+  materialtest: ["node_modules/tsx/dist/cli.mjs", "--test", "tests/materials.integration.test.ts"],
   import: ["node_modules/tsx/dist/cli.mjs", "scripts/import-sentences.ts"],
   test: ["node_modules/tsx/dist/cli.mjs", "--test", "tests/sentences.integration.test.ts"],
   audit: ["node_modules/tsx/dist/cli.mjs", "scripts/audit-sentences.ts"],
   fixture: ["node_modules/tsx/dist/cli.mjs", "scripts/export-sentence-fixture.ts"],
   dev: ["node_modules/next/dist/bin/next", "dev", "--port", "3100"],
   preview: ["node_modules/next/dist/bin/next", "start", "--port", "3100"],
-  e2e: ["node_modules/@playwright/test/cli.js", "test"],
+  e2e: ["node_modules/@playwright/test/cli.js", "test", ...process.argv.slice(4)],
   audio: ["node_modules/tsx/dist/cli.mjs", "scripts/verify-sentence-audio.ts"],
   words: ["node_modules/tsx/dist/cli.mjs", "scripts/verify-sentence-words.ts", ...process.argv.slice(4)]
 };

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { useAccount } from "@/components/AccountProvider";
 import { BookOpenText, FileText, Home, Languages, LogIn, LogOut, RotateCcw, Settings, Target, UserRound } from "lucide-react";
 import { PROGRESS_UPDATED_EVENT } from "@/lib/progress-client";
 
@@ -19,14 +20,7 @@ export default function AppHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const progressChanged = useRef(false);
-  const [account, setAccount] = useState<null | { displayName: string } | false>(null);
-
-  useEffect(() => {
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then((response) => response.json())
-      .then((data) => setAccount(data.authenticated ? data.user : false))
-      .catch(() => setAccount(false));
-  }, []);
+  const account = useAccount();
 
   useEffect(() => {
     const markProgressChanged = () => {
@@ -71,6 +65,7 @@ export default function AppHeader() {
         </nav>
 
         <div className="header-actions">
+          {account && account.role === "ADMIN" ? <Link className="nav-item" href="/admin/materials">Edit material</Link> : null}
           {account === null ? <span className="account-loading" aria-label="Loading account" /> : account ? (
             <div className="account-chip"><span className="account-avatar"><UserRound size={16} /></span><span>{account.displayName}</span><button type="button" onClick={() => void logout()} aria-label="Log out" title="Log out"><LogOut size={17} /></button></div>
           ) : (

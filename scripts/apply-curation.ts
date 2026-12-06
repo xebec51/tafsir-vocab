@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import { normalizeArabic } from "../src/lib/arabic";
 
 const prisma = new PrismaClient();
@@ -24,12 +24,14 @@ async function main() {
   if (!Array.isArray(entries)) throw new Error("Expected an array or { entries: [] }.");
 
   let updated = 0;
+  const edits = new Set((await prisma.materialDocument.findMany({ where: { kind: "WORD", published: { not: Prisma.DbNull } }, select: { targetId: true } })).map((edit) => edit.targetId));
   for (const entry of entries) {
     const normalized = normalizeArabic(entry.lemma);
     const candidates = await prisma.lexeme.findMany({
       where: { OR: [{ key: `lemma:${normalized}` }, { lemma: entry.lemma }, { arabicDisplay: entry.lemma }] }
     });
     for (const lexeme of candidates) {
+      if (edits.has(String(lexeme.id))) continue;
       await prisma.lexeme.update({
         where: { id: lexeme.id },
         data: {

@@ -11,7 +11,8 @@ export type SentenceQuestion = {
   context: string; previous: string | null; following: string | null;
   translationSource: string; sourceUrl: string | null; explanation: string | null;
   audioUrl: string | null; phrasePrompt: string | null;
-  words: Array<{ arabic: string; english: string | null; root: string | null; morphology: string | null; audioUrl?: string | null }>;
+  words: Array<{ arabic: string; english: string | null; root: string | null; morphology: string | null; audioUrl?: string | null; occurrenceId?: number; lexemeId?: number; explanation?: string; source?: string; sourceUrl?: string }>;
+  materialVersion?: string;
   wasMastered?: boolean;
 };
 export type PublicSentenceQuestion = Omit<SentenceQuestion, "english" | "expected" | "accepted" | "explanation"> & { englishPrompt?: string };

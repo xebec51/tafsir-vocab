@@ -4,14 +4,14 @@ import { ensureLearner, nextStreak } from "@/lib/learner";
 import { masteryFromProgress, starsForAccuracy } from "@/lib/mastery";
 import { nextReview } from "@/lib/srs";
 import { maxAccessibleLesson } from "@/lib/course";
-import { normalizeArabic } from "@/lib/arabic";
+import { gradeFrozenWordAnswer, resolveWordQuizContent } from "@/lib/word-content";
+import { freezeLegacyWordSessions } from "@/lib/word-session-freeze";
 
 export type StudyKind = "LESSON" | "CHECKPOINT" | "REPEAT" | "REVIEW" | "ALL" | "WEAK";
 type QuestionType = "MATCH" | "ARABIC_TO_ENGLISH" | "ENGLISH_TO_ARABIC" | "CONTEXT" | "SRS_REVIEW";
-type PlanQuestion = { key: string; lexemeId: number; occurrenceId: number; type: QuestionType };
+type PlanQuestion = { key: string; lexemeId: number; occurrenceId: number; type: QuestionType; expected?: string; accepted?: string[] };
 type State = Pick<WordProgress, "correctCount" | "wrongCount" | "streakCorrect" | "easeFactor" | "intervalDays" | "averageResponseMs" | "masteryLevel" | "nextReviewAt">;
 
-function english(value: string) { return value.toLowerCase().replace(/[^a-z0-9\s'-]/g, " ").replace(/\s+/g, " ").trim().replace(/^(the|a|an|to)\s+/, ""); }
 function planFromJson(value: Prisma.JsonValue): PlanQuestion[] { return Array.isArray(value) ? value.filter((item): item is PlanQuestion => Boolean(item) && typeof item === "object" && !Array.isArray(item) && typeof (item as Record<string, unknown>).key === "string" && typeof (item as Record<string, unknown>).lexemeId === "number" && typeof (item as Record<string, unknown>).occurrenceId === "number" && typeof (item as Record<string, unknown>).type === "string") : []; }
 export function shouldApplySessionSchedule(previous: Array<{ correct: boolean }>, correct: boolean) {
   return previous.length === 0 || (!correct && !previous.some((attempt) => !attempt.correct));
@@ -25,7 +25,7 @@ export function nextWeakReviewProgress(previous: { required: number; passed: num
 
 async function lessonWords(unitNumber: number, lesson: number) {
   const rows = await prisma.wordOccurrence.findMany({
-    where: { page: { juzId: 14, unitNumber }, lexeme: { courseStatus: "CORE", englishPrimary: { not: null } } },
+    where: { page: { juzId: 14, unitNumber }, lexeme: { courseStatus: "CORE" }, OR: [{ curatedEnglish: { not: null } }, { lexeme: { englishPrimary: { not: null } } }] },
     orderBy: [{ surah: "asc" }, { ayah: "asc" }, { wordPosition: "asc" }],
     select: { id: true, lexemeId: true }
   });
@@ -34,7 +34,7 @@ async function lessonWords(unitNumber: number, lesson: number) {
   return { words: unique.slice((lesson - 1) * 6, lesson * 6), lessonCount: Math.max(1, Math.ceil(unique.length / 6)) };
 }
 
-export async function createStudySession(learnerId: string, input: { kind: StudyKind; unitNumber?: number; lesson?: number; wordIds?: number[] }) {
+export async function createStudySession(learnerId: string, input: { kind: StudyKind; unitNumber?: number; lesson?: number; wordIds?: number[]; occurrenceIds?: number[] }) {
   await ensureLearner(learnerId);
   let words: Array<{ id: number; lexemeId: number }> = [];
   let lessonCount: number | undefined;
@@ -59,7 +59,7 @@ export async function createStudySession(learnerId: string, input: { kind: Study
     const ids = [...new Set(input.wordIds ?? [])];
     if (!ids.length || ids.length > 100) throw new Error("Choose between 1 and 100 review words.");
     const rows = await prisma.wordOccurrence.findMany({
-      where: { lexemeId: { in: ids }, page: { juzId: 14 }, lexeme: { englishPrimary: { not: null } } },
+      where: { lexemeId: { in: ids }, page: { juzId: 14 }, OR: [{ curatedEnglish: { not: null } }, { lexeme: { englishPrimary: { not: null } } }] },
       orderBy: { id: "asc" },
       select: { id: true, lexemeId: true }
     });
@@ -78,10 +78,42 @@ export async function createStudySession(learnerId: string, input: { kind: Study
     const map = new Map(rows.map((row) => [row.lexemeId, row.lexeme.occurrences[0]?.id]));
     words = ids.map((lexemeId) => ({ lexemeId, id: map.get(lexemeId)! })).filter((row) => Boolean(row.id));
   }
+  // A review/repeat launched from a page must retain that page's occurrence overrides.
+  if (input.occurrenceIds?.length && ["REPEAT", "REVIEW", "ALL", "WEAK"].includes(input.kind)) {
+    const selected = await prisma.wordOccurrence.findMany({
+      where: { id: { in: input.occurrenceIds }, lexemeId: { in: words.map((word) => word.lexemeId) }, page: { juzId: 14 } },
+      select: { id: true, lexemeId: true }
+    });
+    const byLexeme = new Map(selected.map((word) => [word.lexemeId, word]));
+    if (selected.length !== words.length || byLexeme.size !== words.length) throw new Error("Selected vocabulary occurrences are unavailable.");
+    words = words.map((word) => byLexeme.get(word.lexemeId)!);
+  }
   const types: QuestionType[] = input.kind === "REVIEW" || input.kind === "ALL" || input.kind === "WEAK" ? ["SRS_REVIEW"] : ["MATCH", "ARABIC_TO_ENGLISH", "ENGLISH_TO_ARABIC", "CONTEXT"];
-  const plan = words.flatMap((word) => types.map((type) => ({ key: `${word.lexemeId}:${type}`, lexemeId: word.lexemeId, occurrenceId: word.id, type })));
+  // Resolve once before storing: neither grading nor browser prompts read live meanings later.
+  const occurrences = await prisma.wordOccurrence.findMany({
+    where: { id: { in: words.map((word) => word.id) }, page: { juzId: 14 } },
+    include: { lexeme: true }
+  });
+  const byId = new Map(occurrences.map((occurrence) => [occurrence.id, occurrence]));
+  const displayWords = words.map((word) => {
+    const occurrence = byId.get(word.id);
+    if (!occurrence) throw new Error("Question vocabulary is unavailable.");
+    const content = resolveWordQuizContent(occurrence, occurrence.lexeme);
+    if (!content.english) throw new Error("Question vocabulary is unavailable.");
+    return { lexemeId: word.lexemeId, occurrenceId: word.id, arabic: occurrence.arabic,
+      english: content.english, alternatives: content.alternatives, indonesian: content.indonesian, contextArabic: occurrence.contextArabic,
+      verseKey: occurrence.verseKey, audioUrl: occurrence.audioUrl };
+  });
+  const plan = displayWords.flatMap((word) => types.map((type) => {
+    const content = resolveWordQuizContent(byId.get(word.occurrenceId)!, byId.get(word.occurrenceId)!.lexeme);
+    return { key: `${word.lexemeId}:${type}`, lexemeId: word.lexemeId, occurrenceId: word.occurrenceId, type,
+      expected: type === "ENGLISH_TO_ARABIC" ? word.arabic : word.english,
+      accepted: type === "ENGLISH_TO_ARABIC" ? [word.arabic] : content.alternatives,
+      display: word };
+  }));
   const session = await prisma.studySession.create({ data: { learnerId, kind: input.kind, unitNumber: input.unitNumber, lesson: input.lesson, questionPlan: plan } });
-  return { id: session.id, questions: plan.map(({ key, lexemeId, occurrenceId, type }) => ({ key, lexemeId, occurrenceId, type })), lessonCount };
+  // Explicit public projection: never serialize the stored answer keys.
+  return { id: session.id, questions: plan.map(({ key, lexemeId, occurrenceId, type }) => ({ key, lexemeId, occurrenceId, type })), words: displayWords, lessonCount };
 }
 
 function advanceWithoutSchedule(previous: State | undefined, correct: boolean, responseTimeMs?: number): State {
@@ -104,14 +136,17 @@ export async function recordStudyAttempt(learnerId: string, sessionId: string, i
       }
       const session = await tx.studySession.findFirst({ where: { id: sessionId, learnerId, status: "ACTIVE" } });
       if (!session) throw new Error("Study session is unavailable.");
-      const question = planFromJson(session.questionPlan).find((item) => item.key === input.questionKey);
+      let question = planFromJson(session.questionPlan).find((item) => item.key === input.questionKey);
       if (!question) throw new Error("Question is not part of this session.");
-      const occurrence = await tx.wordOccurrence.findFirst({ where: { id: question.occurrenceId, lexemeId: question.lexemeId, page: { juzId: 14 } }, include: { lexeme: true } });
-      if (!occurrence?.lexeme.englishPrimary) throw new Error("Question vocabulary is unavailable.");
-      const alternatives = (() => { try { const values = JSON.parse(occurrence.lexeme.englishAlternatives) as unknown; return Array.isArray(values) ? values.filter((value): value is string => typeof value === "string") : []; } catch { return []; } })();
-      const correct = question.type === "ENGLISH_TO_ARABIC"
-        ? normalizeArabic(input.response) === normalizeArabic(occurrence.arabic)
-        : [occurrence.lexeme.englishPrimary, ...alternatives].map(english).includes(english(input.response));
+      if (question.expected === undefined || question.accepted === undefined) {
+        // An old instance may have created this plan after the deployment migration ran.
+        // Publication freezes old plans before edits, so the current content is still safe here.
+        await freezeLegacyWordSessions(tx, sessionId);
+        const frozen = await tx.studySession.findUniqueOrThrow({ where: { id: sessionId } });
+        question = planFromJson(frozen.questionPlan).find((item) => item.key === input.questionKey);
+        if (!question) throw new Error("Question is not part of this session.");
+      }
+      const correct = gradeFrozenWordAnswer(question, input.response);
       const earlier = await tx.attempt.findMany({ where: { studySessionId: sessionId, lexemeId: question.lexemeId }, select: { correct: true } });
       const applySchedule = shouldApplySessionSchedule(earlier, correct);
       const current = await tx.wordProgress.findUnique({ where: { learnerId_lexemeId: { learnerId, lexemeId: question.lexemeId } } });
@@ -126,7 +161,7 @@ export async function recordStudyAttempt(learnerId: string, sessionId: string, i
       const nextWeak = nextWeakReviewProgress({ required: current?.weakReviewRequired ?? 0, passed: current?.weakReviewPassed ?? 0 }, correct, session.kind === "WEAK");
       const weakUpdate = !correct || session.kind === "WEAK" ? { weakReviewRequired: nextWeak.required, weakReviewPassed: nextWeak.passed } : {};
       await tx.wordProgress.upsert({ where: { learnerId_lexemeId: { learnerId, lexemeId: question.lexemeId } }, update: { ...state, ...weakUpdate, lastReviewedAt: new Date() }, create: { learnerId, lexemeId: question.lexemeId, ...state, ...weakUpdate, lastReviewedAt: new Date() } });
-      await tx.attempt.create({ data: { learnerId, lexemeId: question.lexemeId, occurrenceId: occurrence.id, exerciseType: question.type, correct, response: input.response, responseTimeMs: input.responseTimeMs, xpAwarded, clientAttemptId: input.attemptId, studySessionId: sessionId, questionKey: question.key } });
+      await tx.attempt.create({ data: { learnerId, lexemeId: question.lexemeId, occurrenceId: question.occurrenceId, exerciseType: question.type, correct, response: input.response, responseTimeMs: input.responseTimeMs, xpAwarded, clientAttemptId: input.attemptId, studySessionId: sessionId, questionKey: question.key } });
       const learner = await tx.learner.findUniqueOrThrow({ where: { id: learnerId } });
       await tx.learner.update({ where: { id: learnerId }, data: { xp: { increment: xpAwarded }, streakDays: nextStreak(learner.lastStudyDate, learner.streakDays), lastStudyDate: new Date() } });
       return { correct, xpAwarded, duplicate: false };

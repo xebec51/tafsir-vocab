@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import { z } from "zod";
 
 const db = new PrismaClient();
@@ -31,6 +31,7 @@ async function main() {
       const words = await tx.wordOccurrence.findMany({ where: { pageId: page.id, surah: row.surah, ayah: row.ayah, wordPosition: { gte: row.startWordPosition, lte: row.endWordPosition } }, orderBy: { wordPosition: "asc" } });
       if (!words.length || words.some((word) => !row.arabicText.includes(word.arabic))) throw new Error("Segment words must match the stored Arabic and selected page.");
       const existing = row.id ? await tx.sentenceSegment.findUniqueOrThrow({ where: { id: row.id }, include: { _count: { select: { attempts: true } } } }) : null;
+      if (existing && await tx.materialDocument.findFirst({ where: { kind: "SENTENCE", targetId: existing.id, published: { not: Prisma.DbNull } }, select: { id: true } })) throw new Error("This sentence has web-editor revisions. Use the web editor to preserve its history.");
       if (existing && (existing.pageId !== page.id || existing.verseId !== verse.id)) throw new Error("A segment cannot be moved to another page or ayah.");
       if (existing?._count.attempts && (existing.arabicText !== row.arabicText || existing.englishTranslation !== (row.englishTranslation ?? null))) throw new Error("Practiced content is immutable: archive it and add a new segment to preserve history.");
       const { page: _page, surah: _surah, ayah: _ayah, id: _id, ...content } = row;
