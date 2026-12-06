@@ -32,6 +32,13 @@ test("prepared next group opens without another request and audio plays on deman
   await expect.poll(() => clip.evaluate((audio: HTMLAudioElement) => audio.paused)).toBe(true);
   await page.locator(".sentence-choice").filter({ hasText: question.expected }).click();
   await expect(page.getByText("Correct", { exact: true })).toBeVisible({ timeout: 30000 });
+  const answerAudio = page.getByRole("region", { name: "Listen after answering" });
+  await expect(answerAudio.locator(".arabic")).toBeVisible();
+  await expect(answerAudio.locator("audio")).toHaveAttribute("src", question.audioUrl);
+  await expect(answerAudio.locator("audio")).toHaveAttribute("preload", "none");
+  await answerAudio.getByRole("button", { name: /^Replay Arabic sentence/ }).click();
+  await expect.poll(() => answerAudio.locator("audio").evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThan(0);
+  await expect(answerAudio.getByRole("button", { name: /^Hear English pronunciation:/ })).toBeVisible();
   const preparedSession = page.waitForResponse((response) => response.request().method() === "POST" && response.url().endsWith("/api/sentences/sessions"));
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   await expect(page.getByRole("heading", { name: "100% accuracy" })).toBeVisible({ timeout: 30000 });
