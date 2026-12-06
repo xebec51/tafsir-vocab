@@ -5,9 +5,23 @@ import { gradeFrozenWordAnswer, resolveWordBreakdownContent, resolveWordQuizCont
 const lexeme = { englishPrimary: "the path", englishAlternatives: '["a road"]', indonesian: "jalan" };
 const source = { sourceEnglish: "original path", sourceIndonesian: "sumber" };
 
-test("quiz uses canonical meanings while breakdown preserves original source", () => {
-  assert.deepEqual(resolveWordQuizContent(source, lexeme), { english: "the path", alternatives: ["the path", "a road"], indonesian: "jalan" });
+test("quiz uses the occurrence unless the general meaning was curated", () => {
+  assert.deepEqual(resolveWordQuizContent(source, lexeme), { english: "original path", alternatives: ["original path"], indonesian: "sumber" });
+  assert.deepEqual(resolveWordQuizContent(source, { ...lexeme, reviewStatus: "REVIEWED" }), { english: "the path", alternatives: ["the path", "a road"], indonesian: "jalan" });
   assert.deepEqual(resolveWordBreakdownContent(source, lexeme), { english: "original path", indonesian: "sumber" });
+});
+
+test("Al-Hijr 15:32 uses the source tense and 15:33 keeps negation on the particle", () => {
+  const shared = { ...lexeme, englishPrimary: "Will say", englishAlternatives: '["Will say"]' };
+  const said = resolveWordQuizContent({ location: "15:32:1", arabic: "قَالَ", sourceEnglish: "He said" }, shared);
+  assert.equal(said.english, "He said");
+  assert.deepEqual(said.alternatives, ["He said"]);
+  const akun = { location: "15:33:3", arabic: "أَكُن", sourceEnglish: "I am not" };
+  assert.equal(resolveWordQuizContent(akun, shared).english, "I am");
+  assert.equal(resolveWordBreakdownContent(akun, shared).english, "I am");
+  assert.equal(resolveWordQuizContent({ location: "15:33:2", arabic: "لَمْ", sourceEnglish: "I am not" }, shared).english, "not");
+  assert.equal(resolveWordQuizContent({ ...akun, curatedEnglish: "Edited meaning" }, shared).english, "Edited meaning");
+  assert.equal(resolveWordQuizContent({ ...akun, arabic: "different" }, shared).english, "I am not");
 });
 
 test("occurrence overrides replace canonical meanings and stale alternatives", () => {

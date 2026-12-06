@@ -54,6 +54,7 @@ export async function getUnitCourse(unitNumber: number, learnerId: string) {
           wordPosition: true,
           arabic: true,
           transliteration: true,
+          sourceEnglish: true,
           sourceIndonesian: true,
           curatedEnglish: true,
           curatedIndonesian: true,
@@ -67,6 +68,7 @@ export async function getUnitCourse(unitNumber: number, learnerId: string) {
               root: true,
               partOfSpeech: true,
               englishPrimary: true,
+              reviewStatus: true,
               englishAlternatives: true,
               indonesian: true,
               courseStatus: true,
@@ -86,7 +88,7 @@ export async function getUnitCourse(unitNumber: number, learnerId: string) {
   const words: CourseWord[] = [];
   for (const occurrence of occurrences) {
     const lexeme = occurrence.lexeme;
-    if (seen.has(lexeme.id) || !resolveWordQuizContent(occurrence, lexeme).english) continue;
+    if (seen.has(lexeme.id) || (!lexeme.englishPrimary && !occurrence.curatedEnglish)) continue;
     seen.add(lexeme.id);
     words.push({
       lexemeId: lexeme.id,

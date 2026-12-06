@@ -18,6 +18,7 @@
     "data:curate:sentences": "node scripts/with-env.mjs tsx scripts/curate-sentences.ts",
     "data:verify:sentence-audio": "node scripts/with-env.mjs tsx scripts/verify-sentence-audio.ts",
     "data:verify:sentence-words": "node scripts/with-env.mjs tsx scripts/verify-sentence-words.ts",
+    "data:audit:word-meanings": "node scripts/with-env.mjs tsx scripts/audit-word-meanings.ts",
     "test:sentences": "node scripts/with-env.mjs tsx --test tests/sentences.integration.test.ts",
     "test:materials": "node scripts/with-env.mjs tsx --test tests/materials.integration.test.ts",
     "admin:create": "node scripts/with-env.mjs tsx scripts/create-admin.ts",

@@ -4,7 +4,7 @@ import { ensureLearner, nextStreak } from "@/lib/learner";
 import { nextReview } from "@/lib/srs";
 import { masteryFromProgress } from "@/lib/mastery";
 import { alignedWordAudio } from "@/lib/audio";
-import { resolveWordBreakdownContent } from "@/lib/word-content";
+import { resolveWordBreakdownContent, wordContextCorrection } from "@/lib/word-content";
 import { MaterialContent } from "@/lib/material-validation";
 import { missingPhrase, publicQuestion, sentenceScheduleApplies, sentenceSessionProgress, shuffled, translationMatches, type SentenceMode, type SentenceQuestion } from "@/lib/sentence-quiz";
 
@@ -80,8 +80,9 @@ export async function createSentenceSession(learnerId: string, input: { requestI
       translationSource: segment.translationSource!, sourceUrl: segment.sourceUrl, explanation: segment.explanation ?? segment.contextNote,
       audioUrl: segment.audioVerified ? segment.audioUrl : null, phrasePrompt: input.mode === "MISSING_PHRASE" ? phrase!.prompt : null,
       words: segment.words.sort((a, b) => a.occurrence.wordPosition - b.occurrence.wordPosition).map(({ occurrence: word }) => {
-        const edit = wordEdits.get(`OCCURRENCE:${word.id}`) ?? wordEdits.get(`WORD:${word.lexemeId}`);
-        return { arabic: word.arabic, english: edit?.english ?? resolveWordBreakdownContent(word, word.lexeme).english, root: word.lexeme.root, morphology: word.lexeme.partOfSpeech, audioUrl: alignedWordAudio(word.audioUrl, word.location), occurrenceId: word.id, lexemeId: word.lexemeId, ...(edit ? { explanation: edit.explanation, source: edit.source, sourceUrl: edit.sourceUrl } : {}) };
+        const correction = wordContextCorrection(word.location, word.arabic);
+        const edit = wordEdits.get(`OCCURRENCE:${word.id}`) ?? (correction ? undefined : wordEdits.get(`WORD:${word.lexemeId}`));
+        return { arabic: word.arabic, english: edit?.english ?? resolveWordBreakdownContent(word, word.lexeme).english, root: word.lexeme.root, morphology: word.lexeme.partOfSpeech, audioUrl: alignedWordAudio(word.audioUrl, word.location), occurrenceId: word.id, lexemeId: word.lexemeId, ...(edit ? { explanation: edit.explanation, source: edit.source, sourceUrl: edit.sourceUrl } : correction ? { explanation: correction.explanation } : {}) };
       })
     });
   }

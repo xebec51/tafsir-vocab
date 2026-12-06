@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { freezeLegacyWordSessions } from "@/lib/word-session-freeze";
+import { resolveWordQuizContent, wordContextCorrection } from "@/lib/word-content";
 import { AdminError } from "@/lib/admin";
 import { MaterialChange, MaterialContent, type MaterialKind, validatePublication } from "@/lib/material-validation";
 
@@ -30,9 +31,10 @@ async function readTarget(db: DB, kind: MaterialKind, id: string) {
   }
   const value = await db.wordOccurrence.findFirst({ where: { id: Number(id), page: { juzId: 14 } }, include: { lexeme: true, page: true } });
   if (!value) throw new AdminError("Word occurrence not found.", 404);
-  const english = value.curatedEnglish ?? value.lexeme.englishPrimary ?? value.sourceEnglish ?? "";
+  const meaning = resolveWordQuizContent(value, value.lexeme);
+  const correction = wordContextCorrection(value.location, value.arabic);
   return { id, kind, title: "Word meaning in this ayah", arabic: value.arabic, reference: `Page ${value.page.mushafPage} · ${value.location}`, affectedCount: 1,
-    content: { ...empty, english, indonesian: value.curatedIndonesian ?? value.lexeme.indonesian ?? value.sourceIndonesian ?? "", alternatives: alternatives(value.curatedAlternatives ?? value.lexeme.englishAlternatives, english), source: "Quran Foundation word-by-word translation", sourceUrl: `https://quran.com/${value.surah}/${value.ayah}` } };
+    content: { ...empty, english: meaning.english ?? "", indonesian: meaning.indonesian ?? "", alternatives: meaning.alternatives.filter((answer) => answer !== meaning.english), explanation: correction?.explanation ?? "", source: correction ? "Contextual word gloss, TafsirVocab" : "Quran Foundation word-by-word translation", sourceUrl: `https://quran.com/${value.surah}/${value.ayah}` } };
 }
 
 export async function materialDetail(kind: MaterialKind, id: string, db: DB = prisma) {
@@ -100,7 +102,7 @@ export async function changeMaterial(editorId: string, kind: MaterialKind, id: s
         await freezeLegacyWordSessions(tx, undefined, kind === "WORD" ? { lexemeId: Number(id) } : { occurrenceId: Number(id) });
       }
       if (kind === "SENTENCE") await tx.sentenceSegment.update({ where: { id }, data: { englishTranslation: content.english, indonesianTranslation: content.indonesian || null, acceptedAnswers: content.alternatives, explanation: content.explanation || null, translationSource: content.source, sourceUrl: content.sourceUrl } });
-      else if (kind === "WORD") await tx.lexeme.update({ where: { id: Number(id) }, data: { englishPrimary: content.english, englishAlternatives: JSON.stringify(content.alternatives), indonesian: content.indonesian || null } });
+      else if (kind === "WORD") await tx.lexeme.update({ where: { id: Number(id) }, data: { englishPrimary: content.english, englishAlternatives: JSON.stringify(content.alternatives), indonesian: content.indonesian || null, reviewStatus: "REVIEWED" } });
       else await tx.wordOccurrence.update({ where: { id: Number(id) }, data: { curatedEnglish: content.english, curatedIndonesian: content.indonesian || null, curatedAlternatives: content.alternatives } });
     }
     if (!current.version) await tx.materialRevision.create({ data: { documentId: current.id, version: 0, action: "ORIGINAL", content: current.original as Prisma.InputJsonValue, editorId } });

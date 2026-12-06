@@ -8,7 +8,7 @@ import { ArrowRight, Check, RotateCcw, Star, Volume2, X } from "lucide-react";
 import type { CourseWord } from "@/lib/course";
 import type { AttemptInput } from "@/lib/progress";
 import { normalizeArabic } from "@/lib/arabic";
-import { normalizeWordEnglish as normalizeEnglish } from "@/lib/word-content";
+import { normalizeWordEnglish as normalizeEnglish, wordContextCorrection } from "@/lib/word-content";
 import { wordAudioUrl } from "@/lib/audio";
 import { announceProgressUpdated } from "@/lib/progress-client";
 import { speakEnglish } from "@/lib/speech";
@@ -274,6 +274,7 @@ export default function ExerciseSession({
                 </div>
               </div>
               {word.indonesian ? <span className="helper">Indonesian <span aria-hidden="true">&middot;</span> {word.indonesian}</span> : null}
+              {wordContextCorrection(word.location, word.arabic)?.explanation ? <p className="helper">{wordContextCorrection(word.location, word.arabic)?.explanation}</p> : null}
               <div className="toolbar"><MaterialEditLink kind="WORD" id={word.lexemeId} label="Edit general meaning" /><MaterialEditLink kind="OCCURRENCE" id={word.occurrenceId} label="Edit meaning in this ayah" /></div>
               <div className="word-meta">
                 {word.root ? <span>Root <span aria-hidden="true">&middot;</span> {word.root}</span> : null}

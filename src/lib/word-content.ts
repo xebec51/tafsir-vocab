@@ -1,7 +1,10 @@
 import { normalizeArabic } from "@/lib/arabic";
+import contextCorrections from "../../data/juz14/word-context-corrections.json";
 
-type LexemeMeaning = { englishPrimary: string | null; englishAlternatives: string; indonesian: string | null };
+type LexemeMeaning = { englishPrimary: string | null; englishAlternatives: string; indonesian: string | null; reviewStatus?: string };
 type OccurrenceMeaning = {
+  location?: string;
+  arabic?: string;
   curatedEnglish?: string | null;
   curatedIndonesian?: string | null;
   curatedAlternatives?: unknown;
@@ -28,23 +31,36 @@ export function gradeFrozenWordAnswer(question: { type: string; expected?: strin
   return [question.expected, ...question.accepted].map(normalize).includes(normalize(response));
 }
 
-/** Quiz answers use canonical meanings unless this occurrence has been curated. */
-export function resolveWordQuizContent(occurrence: OccurrenceMeaning, lexeme: LexemeMeaning) {
-  const english = occurrence.curatedEnglish ?? lexeme.englishPrimary;
+const corrections = new Map(contextCorrections.flatMap((phrase) => phrase.map((word) => [
+  word.location, { ...word, phrase: phrase.length > 1 ? phrase.map((part) => part.arabic).join(" ") : undefined }
+] as const)));
+
+export function wordContextCorrection(location?: string, arabic?: string) {
+  const word = location && corrections.get(location);
+  if (!word || word.arabic !== arabic) return;
+  if (location === "15:33:2") return { english: word.english, indonesian: "tidak", explanation: "لَمْ supplies the negation in لَمْ أَكُن (I was not / I am not)." };
+  if (location === "15:33:3") return { english: word.english, indonesian: "aku ada", explanation: "أَكُن is the first-person form of ‘to be’. The negation comes from لَمْ. Together, لَمْ أَكُن means ‘I was not / I am not’ in this context." };
+  return { english: word.english, indonesian: null, explanation: word.phrase ? `Read ${word.phrase} together in this ayah.` : "" };
+}
+
+export function resolveWordQuizContent(occurrence: OccurrenceMeaning, lexeme: LexemeMeaning, legacy = false) {
+  const specific = legacy ? undefined : wordContextCorrection(occurrence.location, occurrence.arabic);
+  const useGeneral = legacy || lexeme.reviewStatus === "REVIEWED" || lexeme.reviewStatus === "FINAL" || !occurrence.sourceEnglish;
+  const english = occurrence.curatedEnglish ?? specific?.english ?? (useGeneral ? lexeme.englishPrimary ?? occurrence.sourceEnglish : occurrence.sourceEnglish);
   const alternatives = occurrence.curatedAlternatives != null
     ? wordAlternatives(occurrence.curatedAlternatives)
-    : occurrence.curatedEnglish != null ? [] : wordAlternatives(lexeme.englishAlternatives);
+    : occurrence.curatedEnglish != null || specific || !useGeneral ? [] : wordAlternatives(lexeme.englishAlternatives);
   return {
     english,
     alternatives: [...new Set([...(english ? [english] : []), ...alternatives])],
-    indonesian: occurrence.curatedIndonesian ?? lexeme.indonesian ?? occurrence.sourceIndonesian ?? null
+    indonesian: occurrence.curatedIndonesian ?? specific?.indonesian ?? (useGeneral ? lexeme.indonesian ?? occurrence.sourceIndonesian : occurrence.sourceIndonesian ?? lexeme.indonesian) ?? null
   };
 }
 
 /** Breakdown retains the original occurrence translation when no override exists. */
 export function resolveWordBreakdownContent(occurrence: OccurrenceMeaning, lexeme: LexemeMeaning) {
   return {
-    english: occurrence.curatedEnglish ?? occurrence.sourceEnglish ?? lexeme.englishPrimary,
-    indonesian: occurrence.curatedIndonesian ?? occurrence.sourceIndonesian ?? lexeme.indonesian
+    english: occurrence.curatedEnglish ?? wordContextCorrection(occurrence.location, occurrence.arabic)?.english ?? occurrence.sourceEnglish ?? lexeme.englishPrimary,
+    indonesian: occurrence.curatedIndonesian ?? wordContextCorrection(occurrence.location, occurrence.arabic)?.indonesian ?? occurrence.sourceIndonesian ?? lexeme.indonesian
   };
 }

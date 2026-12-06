@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { resolveWordQuizContent, wordContextCorrection } from "@/lib/word-content";
 
 export const TAFSIR_CATEGORIES = [
   "ayat_information",
@@ -159,8 +160,10 @@ export async function getTafsirVerse(surah: number, ayah: number, learnerId: str
       where: { surah, ayah, page: { juzId: 14 } },
       orderBy: { wordPosition: "asc" },
       select: {
-        contextArabic: true, arabic: true, transliteration: true,
-        lexeme: { select: { id: true, root: true, englishPrimary: true } }
+        contextArabic: true, arabic: true, transliteration: true, location: true,
+        curatedEnglish: true, curatedIndonesian: true, curatedAlternatives: true,
+        sourceEnglish: true, sourceIndonesian: true,
+        lexeme: { select: { id: true, root: true, englishPrimary: true, englishAlternatives: true, indonesian: true, reviewStatus: true } }
       }
     }),
     prisma.verse.findUnique({
@@ -175,14 +178,15 @@ export async function getTafsirVerse(surah: number, ayah: number, learnerId: str
   const arabicText = occurrences.find((item) => item.contextArabic)?.contextArabic ?? occurrences.map((item) => item.arabic).join(" ");
   const seen = new Set<number>();
   const suggestedVocabulary = occurrences.flatMap((item) => {
-    if (seen.has(item.lexeme.id) || !item.lexeme.englishPrimary) return [];
+    const { english } = resolveWordQuizContent(item, item.lexeme);
+    if (seen.has(item.lexeme.id) || !english) return [];
     seen.add(item.lexeme.id);
     return [{
       arabicWord: item.arabic,
       transliteration: item.transliteration ?? "",
       root: item.lexeme.root ?? "",
-      meaning: item.lexeme.englishPrimary,
-      explanation: ""
+      meaning: english,
+      explanation: wordContextCorrection(item.location, item.arabic)?.explanation ?? ""
     }];
   });
   const savedVocabulary = savedVerse?.vocabulary.map((item) => ({

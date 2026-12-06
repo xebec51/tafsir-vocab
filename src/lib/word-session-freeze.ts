@@ -25,7 +25,7 @@ export async function freezeLegacyWordSessions(tx: Prisma.TransactionClient, ses
       if (!entry || typeof entry !== "object" || Array.isArray(entry) || typeof entry.occurrenceId !== "number") return entry;
       const word = byId.get(entry.occurrenceId);
       if (!word || word.lexemeId !== entry.lexemeId) return entry;
-      const content = resolveWordQuizContent(word, word.lexeme);
+      const content = resolveWordQuizContent(word, word.lexeme, true);
       if (!content.english) return entry;
       const display = { lexemeId: word.lexemeId, occurrenceId: word.id, arabic: word.arabic,
         english: content.english, alternatives: content.alternatives, indonesian: content.indonesian,
