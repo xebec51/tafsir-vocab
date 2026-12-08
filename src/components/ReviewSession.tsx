@@ -3,11 +3,11 @@
 import Link from "next/link";
 import MaterialEditLink from "@/components/MaterialEditLink";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Inbox, RotateCcw, Volume2, X } from "lucide-react";
+import { ArrowRight, Check, Inbox, RotateCcw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CourseWord } from "@/lib/course";
 import { announceProgressUpdated } from "@/lib/progress-client";
-import { speakEnglish } from "@/lib/speech";
+import { WordPronunciation } from "@/components/PronunciationAudio";
 import { advanceMasteryQueue, shuffleReviewQueue } from "@/lib/mastery-queue";
 import { normalizeWordEnglish as normalize } from "@/lib/word-content";
 
@@ -157,6 +157,7 @@ export default function ReviewSession({
       <p className="question-label">Choose the English meaning for this Qur&apos;anic word.</p>
       <div className="prompt-arabic" lang="ar" dir="rtl">{word.arabic}</div>
       <div className="prompt-meta"><span className="verse-tag">Ayah {word.verseKey}</span><span>{queue.length} to master</span></div>
+      {feedback === null ? <div className="quiz-word-pronunciation"><WordPronunciation key={word.location} word={word} language="ar" /></div> : null}
       <div className="choice-grid review-choice-grid">
         {options.map((option, optionIndex) => {
           const selected = answer === option;
@@ -173,7 +174,7 @@ export default function ReviewSession({
       {feedback !== null ? (
         <div className={`feedback ${feedback ? "feedback-good" : "feedback-bad"}`} role="status" aria-live="polite">
           <span className="feedback-icon" aria-hidden="true">{feedback ? <Check size={22} /> : <X size={22} />}</span>
-          <div><strong>{feedback ? "Correct" : "Review this one"}</strong><span className="feedback-answer">Correct answer: {word.english}<button type="button" className="feedback-audio" aria-label={`Hear English pronunciation for ${word.english}`} title="Hear English pronunciation" onClick={() => speakEnglish(word.english)}><Volume2 size={16} /></button></span>{word.indonesian ? <span className="helper">Indonesian <span aria-hidden="true">&middot;</span> {word.indonesian}</span> : null}<div className="toolbar"><MaterialEditLink kind="WORD" id={word.lexemeId} label="Edit general meaning" /><MaterialEditLink kind="OCCURRENCE" id={word.occurrenceId} label="Edit meaning in this ayah" /></div></div>
+          <div><strong>{feedback ? "Correct" : "Review this one"}</strong><span>Correct answer: {word.english}</span><WordPronunciation word={word} />{word.indonesian ? <span className="helper">Indonesian <span aria-hidden="true">&middot;</span> {word.indonesian}</span> : null}<div className="toolbar"><MaterialEditLink kind="WORD" id={word.lexemeId} label="Edit general meaning" /><MaterialEditLink kind="OCCURRENCE" id={word.occurrenceId} label="Edit meaning in this ayah" /></div></div>
           <button type="button" className="button button-primary feedback-next" disabled={saving} onClick={() => void next()}>{saving ? "Saving..." : feedback ? queue.length === 1 ? "Finish" : "Next" : "Practice again later"} {!saving ? <ArrowRight size={18} /> : null}</button>
         </div>
       ) : null}

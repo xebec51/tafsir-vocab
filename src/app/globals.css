@@ -321,7 +321,10 @@ a.lesson-picker-card:hover { border-color: #aabbb3; transform: translateY(-1px);
 .arabic-word.compact { margin: 0; font-size: 34px; line-height: 1.35; }
 .meaning-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .meaning { font-size: 20px; }
-.word-audio-actions { display: flex; align-items: center; gap: 6px; }
+.word-audio-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.word-audio-option { display: inline-flex; align-items: center; gap: 4px; }
+.quiz-word-pronunciation { display: flex; justify-content: center; }
+.quiz-word-pronunciation:has(button) { margin-bottom: 12px; }
 .audio-button { width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center; border: 1px solid #c9ddd4; border-radius: 50%; background: var(--primary-soft); color: var(--primary); }
 .audio-button:hover { background: #d9eee4; }
 .audio-button-secondary { border-color: var(--line); background: var(--surface); color: var(--ink-soft); }
@@ -358,9 +361,6 @@ a.lesson-picker-card:hover { border-color: #aabbb3; transform: translateY(-1px);
 .typing-row input:focus, .tafsir-input:focus, .input-with-icon:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(23, 107, 82, .12); }
 .feedback { margin-top: 22px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 13px; border: 1px solid transparent; border-radius: 8px; padding: 15px; }
 .feedback > div { display: grid; gap: 3px; }
-.feedback-answer { display: inline-flex; align-items: center; gap: 7px; }
-.feedback-audio { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid currentColor; border-radius: 50%; background: transparent; color: inherit; }
-.feedback-audio:hover { background: rgb(255 255 255 / 55%); }
 .feedback-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; }
 .feedback-good { border-color: #acd2c0; background: var(--primary-soft); color: var(--primary-strong); }
 .feedback-good .feedback-icon { background: var(--primary); color: white; }

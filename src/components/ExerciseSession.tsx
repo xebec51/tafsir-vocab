@@ -4,14 +4,13 @@ import Link from "next/link";
 import MaterialEditLink from "@/components/MaterialEditLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, RotateCcw, Star, Volume2, X } from "lucide-react";
+import { ArrowRight, Check, RotateCcw, Star, X } from "lucide-react";
 import type { CourseWord } from "@/lib/course";
 import type { AttemptInput } from "@/lib/progress";
 import { normalizeArabic } from "@/lib/arabic";
 import { normalizeWordEnglish as normalizeEnglish, wordContextCorrection } from "@/lib/word-content";
-import { wordAudioUrl } from "@/lib/audio";
+import { WordPronunciation } from "@/components/PronunciationAudio";
 import { announceProgressUpdated } from "@/lib/progress-client";
-import { speakEnglish } from "@/lib/speech";
 import { advanceMasteryQueue } from "@/lib/mastery-queue";
 
 type QuestionType = "ARABIC_TO_ENGLISH" | "ENGLISH_TO_ARABIC" | "CONTEXT";
@@ -268,10 +267,7 @@ export default function ExerciseSession({
               <div className="arabic-word" lang="ar" dir="rtl">{word.arabic}</div>
               <div className="meaning-row">
                 <strong className="meaning">{word.english}</strong>
-                <div className="word-audio-actions">
-                  <button type="button" className="audio-button" aria-label={`Hear English pronunciation for ${word.english}`} title="Hear English pronunciation" onClick={() => speakEnglish(word.english)}><Volume2 size={18} /></button>
-                  {word.audioUrl ? <button type="button" className="audio-button audio-button-secondary" aria-label={`Play Qur'an recitation for ${word.arabic}`} title="Play Qur'an recitation" onClick={() => { const url = wordAudioUrl(word.audioUrl); if (url) void new Audio(url).play(); }}><Volume2 size={17} /></button> : null}
-                </div>
+                <WordPronunciation word={word} />
               </div>
               {word.indonesian ? <span className="helper">Indonesian <span aria-hidden="true">&middot;</span> {word.indonesian}</span> : null}
               {wordContextCorrection(word.location, word.arabic)?.explanation ? <p className="helper">{wordContextCorrection(word.location, word.arabic)?.explanation}</p> : null}
@@ -438,6 +434,8 @@ export default function ExerciseSession({
       <p className="question-label">{questionLabel}</p>
       <div lang={question.type === "ENGLISH_TO_ARABIC" ? "en" : "ar"} dir={question.type === "ENGLISH_TO_ARABIC" ? "ltr" : "rtl"} className={question.type === "ENGLISH_TO_ARABIC" ? "prompt-english" : "prompt-arabic"}>{prompt}</div>
 
+      {!feedback ? <div className="quiz-word-pronunciation"><WordPronunciation key={question.word.location} word={question.word} language={question.type === "ENGLISH_TO_ARABIC" ? "en" : "ar"} /></div> : null}
+
       <div className="choice-grid">
         {options.map((option, optionIndex) => {
           const selected = answer === option;
@@ -457,7 +455,7 @@ export default function ExerciseSession({
       {feedback ? (
         <div className={`feedback ${feedback.correct ? "feedback-good" : "feedback-bad"}`} role="status" aria-live="polite">
           <span className="feedback-icon" aria-hidden="true">{feedback.correct ? <Check size={22} /> : <X size={22} />}</span>
-          <div><strong>{feedback.correct ? "Correct" : "Not quite"}</strong><span>Correct answer: {feedback.expected}</span>{question.word.indonesian ? <span className="helper">Indonesian <span aria-hidden="true">&middot;</span> {question.word.indonesian}</span> : null}<div className="toolbar"><MaterialEditLink kind="WORD" id={question.word.lexemeId} label="Edit general meaning" /><MaterialEditLink kind="OCCURRENCE" id={question.word.occurrenceId} label="Edit meaning in this ayah" /></div></div>
+          <div><strong>{feedback.correct ? "Correct" : "Not quite"}</strong><span>Correct answer: {feedback.expected}</span><WordPronunciation word={question.word} />{question.word.indonesian ? <span className="helper">Indonesian <span aria-hidden="true">&middot;</span> {question.word.indonesian}</span> : null}<div className="toolbar"><MaterialEditLink kind="WORD" id={question.word.lexemeId} label="Edit general meaning" /><MaterialEditLink kind="OCCURRENCE" id={question.word.occurrenceId} label="Edit meaning in this ayah" /></div></div>
           <button type="button" className="button button-primary feedback-next" disabled={saving} onClick={() => void next()}>{saving ? "Saving progress..." : feedback.correct ? questionQueue.length === 1 ? "Finish" : "Next" : "Practice again later"}{!saving ? <ArrowRight size={18} /> : null}</button>
         </div>
       ) : null}

@@ -2,8 +2,21 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { LoaderCircle, Pause, Volume2 } from "lucide-react";
 import { speakEnglish } from "@/lib/speech";
+import { alignedWordAudio } from "@/lib/audio";
 
 const AUDIO_STARTED = "tv-pronunciation-started";
+
+export function WordPronunciation({ word, language = "both" }: {
+  word: { arabic: string; english: string; location: string; audioUrl: string | null };
+  language?: "ar" | "en" | "both";
+}) {
+  const arabicAudio = language !== "en" ? alignedWordAudio(word.audioUrl, word.location) : null;
+  if (!arabicAudio && language === "ar") return null;
+  return <div className="word-audio-actions" role="group" aria-label="Word pronunciation">
+    {arabicAudio ? <div className="word-audio-option"><PronunciationAudio src={arabicAudio} label={`Hear Arabic recitation: ${word.arabic}`} />{language === "both" ? <small aria-hidden="true">Arabic</small> : null}</div> : null}
+    {language !== "ar" ? <div className="word-audio-option"><EnglishPronunciation text={word.english} />{language === "both" ? <small aria-hidden="true">English</small> : null}</div> : null}
+  </div>;
+}
 
 export function EnglishPronunciation({ text }: { text: string }) {
   const id = useId();
