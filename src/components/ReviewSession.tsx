@@ -157,6 +157,7 @@ export default function ReviewSession({
       <p className="question-label">Choose the English meaning for this Qur&apos;anic word.</p>
       <div className="prompt-arabic" lang="ar" dir="rtl">{word.arabic}</div>
       <div className="prompt-meta"><span className="verse-tag">Ayah {word.verseKey}</span><span>{queue.length} to master</span></div>
+      {word.contextArabic ? <details className="word-context-disclosure"><summary>Read this word in its ayah</summary><div className="arabic context-arabic" lang="ar" dir="rtl">{word.contextArabic}</div></details> : null}
       {feedback === null ? <div className="quiz-word-pronunciation"><WordPronunciation key={word.location} word={word} language="ar" /></div> : null}
       <div className="choice-grid review-choice-grid">
         {options.map((option, optionIndex) => {

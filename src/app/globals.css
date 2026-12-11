@@ -396,6 +396,10 @@ a.lesson-picker-card:hover { border-color: #aabbb3; transform: translateY(-1px);
 .context-box { margin: 18px 0; border: 1px solid #d7dfda; border-inline-start: 4px solid var(--primary); border-radius: 6px; padding: 16px 20px; background: #f8faf8; }
 .context-box > span { color: var(--primary); font-size: 10px; font-weight: 850; letter-spacing: .05em; text-transform: uppercase; }
 .context-arabic { direction: rtl; font-size: 31px; line-height: 2.15; text-align: right; }
+.word-context-disclosure { margin: 12px 0 18px; border: 1px solid var(--line); border-radius: 8px; background: #f8faf8; }
+.word-context-disclosure summary { min-height: 44px; display: flex; align-items: center; padding: 10px 14px; color: var(--primary-strong); cursor: pointer; font-size: 13px; font-weight: 750; }
+.word-context-disclosure summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 6px; }
+.word-context-disclosure .context-arabic { padding: 0 16px 14px; }
 .inline-arabic { display: inline-block; direction: rtl; color: var(--primary); font-size: 1.3em; }
 
 /* Repeat and ayah views */

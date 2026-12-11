@@ -431,6 +431,7 @@ export default function ExerciseSession({
       {question.type === "CONTEXT" && question.word.contextArabic ? (
         <div className="context-box"><span>Ayah {question.word.verseKey}</span><div className="arabic context-arabic" lang="ar" dir="rtl">{question.word.contextArabic}</div></div>
       ) : null}
+      {question.type !== "CONTEXT" && question.word.contextArabic ? <details className="word-context-disclosure"><summary>Read this word in its ayah</summary><div className="arabic context-arabic" lang="ar" dir="rtl">{question.word.contextArabic}</div></details> : null}
       <p className="question-label">{questionLabel}</p>
       <div lang={question.type === "ENGLISH_TO_ARABIC" ? "en" : "ar"} dir={question.type === "ENGLISH_TO_ARABIC" ? "ltr" : "rtl"} className={question.type === "ENGLISH_TO_ARABIC" ? "prompt-english" : "prompt-arabic"}>{prompt}</div>
 

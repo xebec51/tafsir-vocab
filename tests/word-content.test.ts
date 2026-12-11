@@ -7,8 +7,18 @@ const source = { sourceEnglish: "original path", sourceIndonesian: "sumber" };
 
 test("quiz uses the occurrence unless the general meaning was curated", () => {
   assert.deepEqual(resolveWordQuizContent(source, lexeme), { english: "original path", alternatives: ["original path"], indonesian: "sumber" });
-  assert.deepEqual(resolveWordQuizContent(source, { ...lexeme, reviewStatus: "REVIEWED" }), { english: "the path", alternatives: ["the path", "a road"], indonesian: "jalan" });
+  assert.deepEqual(resolveWordQuizContent(source, { ...lexeme, reviewStatus: "REVIEWED" }), { english: "original path", alternatives: ["original path"], indonesian: "sumber" });
   assert.deepEqual(resolveWordBreakdownContent(source, lexeme), { english: "original path", indonesian: "sumber" });
+});
+
+test("quiz preserves the ayah-specific gloss even when a shared lexeme is verified", () => {
+  const occurrence = { location: "15:3:8", sourceEnglish: "they will come to know", sourceIndonesian: "mereka mengetahui" };
+  const verifiedLexeme = { ...lexeme, englishPrimary: "to know", englishAlternatives: '["known"]', indonesian: "mengetahui", reviewStatus: "VERIFIED" };
+  assert.deepEqual(resolveWordQuizContent(occurrence, verifiedLexeme), {
+    english: "they will come to know",
+    alternatives: ["they will come to know"],
+    indonesian: "mereka mengetahui"
+  });
 });
 
 test("Al-Hijr 15:32 uses the source tense and 15:33 keeps negation on the particle", () => {
