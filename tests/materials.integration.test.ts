@@ -294,7 +294,7 @@ test("PostgreSQL material editor preserves live content, history and learner sna
       assert.equal(fresh.words[0].english, edit.english);
       assert.equal(fresh.words[0].indonesian, edit.indonesian);
       const other = await createStudySession(learnerId, { kind: "REVIEW", wordIds: [lexemeId], occurrenceIds: [sibling.id] });
-      assert.equal(other.words[0].english, lexeme.englishPrimary);
+      assert.equal(other.words[0].english, `Source word ${lexemeIds.indexOf(lexemeId)}`);
       const attempt = (sessionId: string, q: WordQuestion, response: string) => recordStudyAttempt(learnerId, sessionId, { attemptId: randomUUID(), questionKey: q.key, response, responseTimeMs: 1000 });
       assert.equal((await attempt(old.id, oldPlan[0], oldPlan[0].expected)).correct, true);
       const [freshQuestion] = await wordPlan(fresh.id);

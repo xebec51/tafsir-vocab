@@ -104,7 +104,7 @@ export async function changeMaterial(editorId: string, kind: MaterialKind, id: s
       if (kind === "SENTENCE") await tx.sentenceSegment.update({ where: { id }, data: { englishTranslation: content.english, indonesianTranslation: content.indonesian || null, acceptedAnswers: content.alternatives, explanation: content.explanation || null, translationSource: content.source, sourceUrl: content.sourceUrl } });
       else if (kind === "WORD") {
         await tx.lexeme.update({ where: { id: Number(id) }, data: { englishPrimary: content.english, englishAlternatives: JSON.stringify(content.alternatives), indonesian: content.indonesian || null } });
-        await tx.lexeme.updateMany({ where: { id: Number(id), reviewStatus: "PROVISIONAL" }, data: { reviewStatus: "REVIEWED" } });
+        await tx.lexeme.updateMany({ where: { id: Number(id), reviewStatus: { not: "FINAL" } }, data: { reviewStatus: "REVIEWED" } });
       }
       else await tx.wordOccurrence.update({ where: { id: Number(id) }, data: { curatedEnglish: content.english, curatedIndonesian: content.indonesian || null, curatedAlternatives: content.alternatives } });
     }
