@@ -45,10 +45,11 @@ export function wordContextCorrection(location?: string, arabic?: string) {
 
 export function resolveWordQuizContent(occurrence: OccurrenceMeaning, lexeme: LexemeMeaning, legacy = false) {
   const specific = legacy ? undefined : wordContextCorrection(occurrence.location, occurrence.arabic);
-  // A shared lemma gloss can be correct in general while being wrong for this
-  // inflected form or ayah. Keep quiz answers tied to the occurrence first.
-  const useGeneral = !occurrence.sourceEnglish;
-  const english = occurrence.curatedEnglish ?? specific?.english ?? (useGeneral ? lexeme.englishPrimary : occurrence.sourceEnglish);
+  // Only an explicitly curated shared meaning may replace a source gloss.
+  // A generic VERIFIED status must not erase the form or tense in this ayah.
+  const reviewedGeneral = lexeme.reviewStatus === "REVIEWED" || lexeme.reviewStatus === "FINAL";
+  const useGeneral = legacy || reviewedGeneral || !occurrence.sourceEnglish;
+  const english = occurrence.curatedEnglish ?? specific?.english ?? (useGeneral ? lexeme.englishPrimary ?? occurrence.sourceEnglish : occurrence.sourceEnglish);
   const alternatives = occurrence.curatedAlternatives != null
     ? wordAlternatives(occurrence.curatedAlternatives)
     : occurrence.curatedEnglish != null || specific || !useGeneral ? [] : wordAlternatives(lexeme.englishAlternatives);

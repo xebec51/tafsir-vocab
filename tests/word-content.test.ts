@@ -7,7 +7,7 @@ const source = { sourceEnglish: "original path", sourceIndonesian: "sumber" };
 
 test("quiz uses the occurrence unless the general meaning was curated", () => {
   assert.deepEqual(resolveWordQuizContent(source, lexeme), { english: "original path", alternatives: ["original path"], indonesian: "sumber" });
-  assert.deepEqual(resolveWordQuizContent(source, { ...lexeme, reviewStatus: "REVIEWED" }), { english: "original path", alternatives: ["original path"], indonesian: "sumber" });
+  assert.deepEqual(resolveWordQuizContent(source, { ...lexeme, reviewStatus: "REVIEWED" }), { english: "the path", alternatives: ["the path", "a road"], indonesian: "jalan" });
   assert.deepEqual(resolveWordBreakdownContent(source, lexeme), { english: "original path", indonesian: "sumber" });
 });
 
