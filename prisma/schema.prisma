@@ -49,6 +49,7 @@ model Lexeme {
   englishPrimary      String?
   englishAlternatives String   @default("[]")
   indonesian          String?
+  englishManuallyCurated Boolean @default(false)
   courseStatus        String   @default("CORE")
   reviewStatus        String   @default("PROVISIONAL")
   difficulty          Int      @default(1)

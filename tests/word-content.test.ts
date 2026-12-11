@@ -21,6 +21,11 @@ test("quiz preserves the ayah-specific gloss even when a shared lexeme is verifi
   });
 });
 
+test("explicitly edited general meanings still apply across occurrences", () => {
+  const reviewed = { ...lexeme, englishPrimary: "reviewed meaning", englishManuallyCurated: true };
+  assert.equal(resolveWordQuizContent(source, reviewed).english, "reviewed meaning");
+});
+
 test("Al-Hijr 15:32 uses the source tense and 15:33 keeps negation on the particle", () => {
   const shared = { ...lexeme, englishPrimary: "Will say", englishAlternatives: '["Will say"]' };
   const said = resolveWordQuizContent({ location: "15:32:1", arabic: "قَالَ", sourceEnglish: "He said" }, shared);

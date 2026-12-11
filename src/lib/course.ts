@@ -68,6 +68,7 @@ export async function getUnitCourse(unitNumber: number, learnerId: string) {
               root: true,
               partOfSpeech: true,
               englishPrimary: true,
+              englishManuallyCurated: true,
               reviewStatus: true,
               englishAlternatives: true,
               indonesian: true,

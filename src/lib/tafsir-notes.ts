@@ -163,7 +163,7 @@ export async function getTafsirVerse(surah: number, ayah: number, learnerId: str
         contextArabic: true, arabic: true, transliteration: true, location: true,
         curatedEnglish: true, curatedIndonesian: true, curatedAlternatives: true,
         sourceEnglish: true, sourceIndonesian: true,
-        lexeme: { select: { id: true, root: true, englishPrimary: true, englishAlternatives: true, indonesian: true, reviewStatus: true } }
+        lexeme: { select: { id: true, root: true, englishPrimary: true, englishAlternatives: true, indonesian: true, reviewStatus: true, englishManuallyCurated: true } }
       }
     }),
     prisma.verse.findUnique({

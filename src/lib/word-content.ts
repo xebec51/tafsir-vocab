@@ -1,7 +1,7 @@
 import { normalizeArabic } from "@/lib/arabic";
 import contextCorrections from "../../data/juz14/word-context-corrections.json";
 
-type LexemeMeaning = { englishPrimary: string | null; englishAlternatives: string; indonesian: string | null; reviewStatus?: string };
+type LexemeMeaning = { englishPrimary: string | null; englishAlternatives: string; indonesian: string | null; reviewStatus?: string; englishManuallyCurated?: boolean };
 type OccurrenceMeaning = {
   location?: string;
   arabic?: string;
@@ -47,7 +47,7 @@ export function resolveWordQuizContent(occurrence: OccurrenceMeaning, lexeme: Le
   const specific = legacy ? undefined : wordContextCorrection(occurrence.location, occurrence.arabic);
   // Only an explicitly curated shared meaning may replace a source gloss.
   // A generic VERIFIED status must not erase the form or tense in this ayah.
-  const reviewedGeneral = lexeme.reviewStatus === "REVIEWED" || lexeme.reviewStatus === "FINAL";
+  const reviewedGeneral = lexeme.englishManuallyCurated || lexeme.reviewStatus === "REVIEWED" || lexeme.reviewStatus === "FINAL";
   const useGeneral = legacy || reviewedGeneral || !occurrence.sourceEnglish;
   const english = occurrence.curatedEnglish ?? specific?.english ?? (useGeneral ? lexeme.englishPrimary ?? occurrence.sourceEnglish : occurrence.sourceEnglish);
   const alternatives = occurrence.curatedAlternatives != null
