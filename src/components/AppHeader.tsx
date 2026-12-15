@@ -71,7 +71,7 @@ export default function AppHeader() {
           ) : (
             <Link className="sign-in-link" href="/auth"><LogIn size={17} /><span>Sign in</span></Link>
           )}
-          <Link className="icon-button setup-link" href="/setup" aria-label="Setup status" title="Setup status"><Settings size={19} /></Link>
+          <Link className={`icon-button settings-link ${pathname.startsWith("/settings") ? "active" : ""}`} href="/settings" aria-label="Settings" title="Settings"><Settings size={19} /></Link>
         </div>
       </div>
 
