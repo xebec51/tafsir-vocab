@@ -1,6 +1,6 @@
 import type { WordProgress } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { ensureLearner, nextStreak } from "@/lib/learner";
+import { dailyStudyData, ensureLearner, nextStreak } from "@/lib/learner";
 import { masteryFromProgress } from "@/lib/mastery";
 import { nextReview, type ReviewQuality } from "@/lib/srs";
 
@@ -64,37 +64,41 @@ export function advanceWordProgress(
 }
 
 export async function recordAttempts(learnerId: string, attempts: AttemptInput[]) {
-  const learner = await ensureLearner(learnerId);
-  const lexemeIds = [...new Set(attempts.map((attempt) => attempt.lexemeId))];
-  const existing = await prisma.wordProgress.findMany({
-    where: { learnerId, lexemeId: { in: lexemeIds } }
-  });
-  const states = new Map<number, ProgressState>(existing.map((progress) => [progress.lexemeId, progress]));
-  const now = new Date();
+  await ensureLearner(learnerId);
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Learner" WHERE "id" = ${learnerId} FOR UPDATE`;
+    const learner = await tx.learner.findUniqueOrThrow({ where: { id: learnerId } });
+    const lexemeIds = [...new Set(attempts.map((attempt) => attempt.lexemeId))];
+    const existing = await tx.wordProgress.findMany({
+      where: { learnerId, lexemeId: { in: lexemeIds } }
+    });
+    const states = new Map<number, ProgressState>(existing.map((progress) => [progress.lexemeId, progress]));
+    const now = new Date();
 
-  for (const attempt of attempts) {
-    states.set(attempt.lexemeId, advanceWordProgress(states.get(attempt.lexemeId), attempt, now));
-  }
+    for (const attempt of attempts) {
+      states.set(attempt.lexemeId, advanceWordProgress(states.get(attempt.lexemeId), attempt, now));
+    }
 
-  const xpAwarded = attempts.reduce((total, attempt) => total + (attempt.correct ? 10 : 2), 0);
-  const tafsirAttempts = attempts.filter((attempt) => attempt.exerciseType === "TAFSIR_EXPLANATION");
-  const completedDailyAllWordsReview = attempts.some((attempt) => attempt.completedDailyAllWordsReview);
+    const xpAwarded = attempts.reduce((total, attempt) => total + (attempt.correct ? 10 : 2), 0);
+    const tafsirAttempts = attempts.filter((attempt) => attempt.exerciseType === "TAFSIR_EXPLANATION");
+    const completedDailyAllWordsReview = attempts.some((attempt) => attempt.completedDailyAllWordsReview);
 
-  await prisma.$transaction([
-    ...[...states].map(([lexemeId, state]) => prisma.wordProgress.upsert({
-      where: { learnerId_lexemeId: { learnerId, lexemeId } },
-      update: {
-        ...state,
-        lastReviewedAt: now
-      },
-      create: {
-        learnerId,
-        lexemeId,
-        ...state,
-        lastReviewedAt: now
-      }
-    })),
-    prisma.attempt.createMany({
+    for (const [lexemeId, state] of states) {
+      await tx.wordProgress.upsert({
+        where: { learnerId_lexemeId: { learnerId, lexemeId } },
+        update: {
+          ...state,
+          lastReviewedAt: now
+        },
+        create: {
+          learnerId,
+          lexemeId,
+          ...state,
+          lastReviewedAt: now
+        }
+      });
+    }
+    await tx.attempt.createMany({
       data: attempts.map((attempt) => ({
         learnerId,
         lexemeId: attempt.lexemeId,
@@ -103,14 +107,16 @@ export async function recordAttempts(learnerId: string, attempts: AttemptInput[]
         correct: attempt.correct,
         response: attempt.response,
         responseTimeMs: attempt.responseTimeMs,
-        xpAwarded: attempt.correct ? 10 : 2
+        xpAwarded: attempt.correct ? 10 : 2,
+        createdAt: now
       }))
-    }),
-    prisma.learner.update({
+    });
+    await tx.dailyStudy.createMany({ data: dailyStudyData(learnerId, now), skipDuplicates: true });
+    await tx.learner.update({
       where: { id: learnerId },
       data: {
         xp: { increment: xpAwarded },
-        streakDays: nextStreak(learner.lastStudyDate, learner.streakDays),
+        streakDays: nextStreak(learner.lastStudyDate, learner.streakDays, now),
         lastStudyDate: now,
         ...(completedDailyAllWordsReview ? { lastAllWordsReviewDate: now } : {}),
         ...(tafsirAttempts.length ? {
@@ -118,9 +124,9 @@ export async function recordAttempts(learnerId: string, attempts: AttemptInput[]
           tafsirSuccessful: { increment: tafsirAttempts.filter((attempt) => attempt.correct).length }
         } : {})
       }
-    })
-  ]);
+    });
 
-  const last = states.get(attempts.at(-1)?.lexemeId ?? -1);
-  return { xpAwarded, masteryLevel: last?.masteryLevel, nextReviewAt: last?.nextReviewAt };
+    const last = states.get(attempts.at(-1)?.lexemeId ?? -1);
+    return { xpAwarded, masteryLevel: last?.masteryLevel, nextReviewAt: last?.nextReviewAt };
+  }, { timeout: 20000 });
 }

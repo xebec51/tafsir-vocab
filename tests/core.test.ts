@@ -12,6 +12,31 @@ import { advanceMasteryQueue, shuffleReviewQueue } from "../src/lib/mastery-queu
 import { nextWeakReviewProgress, shouldApplySessionSchedule } from "../src/lib/study-sessions";
 import { alignedWordAudio } from "../src/lib/audio";
 import { sentenceMatchingOptions, sentenceSessionProgress } from "../src/lib/sentence-quiz";
+import { dailyStreakSummary, studyDateKey } from "../src/lib/daily-streak";
+
+test("daily streak uses UTC+8 midnight, deduplicates activity, and expires after a missed day", () => {
+  const beforeMidnight = new Date("2026-12-21T15:59:59Z");
+  const afterMidnight = new Date("2026-12-21T16:00:00Z");
+  assert.equal(studyDateKey(beforeMidnight), "2026-12-21");
+  assert.equal(studyDateKey(afterMidnight), "2026-12-22");
+  const days = ["2026-12-19", "2026-12-20", "2026-12-21", "2026-12-21"];
+  const completed = dailyStreakSummary(days, beforeMidnight);
+  assert.equal(completed.current, 3);
+  assert.equal(completed.best, 3);
+  assert.equal(completed.studiedToday, true);
+  assert.equal(completed.totalDays, 3);
+  const tomorrow = dailyStreakSummary(days, afterMidnight);
+  assert.equal(tomorrow.current, 3);
+  assert.equal(tomorrow.studiedToday, false);
+  const missed = dailyStreakSummary(days, new Date("2026-12-22T16:00:00Z"));
+  assert.equal(missed.current, 0);
+  assert.equal(missed.best, 3);
+  const restarted = dailyStreakSummary([...days, "2026-12-23"], new Date("2026-12-22T16:00:00Z"));
+  assert.equal(restarted.current, 1);
+  assert.equal(restarted.best, 3);
+  assert.equal(restarted.week.length, 7);
+  assert.equal(restarted.week.at(-1)?.studied, true);
+});
 
 test("word audio must match the source word position and reject another verse or untrusted host", () => {
   assert.equal(alignedWordAudio("wbw/015_001_001.mp3", "15:1:1"), "https://audio.qurancdn.com/wbw/015_001_001.mp3");

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { ensureLearner, nextStreak } from "@/lib/learner";
+import { ensureLearner } from "@/lib/learner";
 import { getLearnerId } from "@/lib/session";
 import { starsForAccuracy } from "@/lib/mastery";
 import { maxAccessibleLesson } from "@/lib/course";
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid session." }, { status: 400 });
   const learnerId = await getLearnerId();
-  const [learner, page] = await Promise.all([
+  const [, page] = await Promise.all([
     ensureLearner(learnerId),
     prisma.page.findUniqueOrThrow({
       where: { juzId_unitNumber: { juzId: 14, unitNumber: parsed.data.unitNumber } }
@@ -67,9 +67,7 @@ export async function POST(request: Request) {
     prisma.learner.update({
       where: { id: learnerId },
       data: {
-        xp: { increment: bonus },
-        streakDays: nextStreak(learner.lastStudyDate, learner.streakDays),
-        lastStudyDate: new Date()
+        xp: { increment: bonus }
       }
     })
   ]);

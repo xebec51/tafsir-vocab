@@ -124,7 +124,16 @@ model Learner {
   sentenceProgress SentenceProgress[]
   sentenceSessions SentenceQuizSession[]
   sentenceAttempts SentenceQuizAttempt[]
+  studyDays        DailyStudy[]
   user             User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DailyStudy {
+  learnerId String
+  studyDate DateTime @db.Date
+  learner   Learner  @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+
+  @@id([learnerId, studyDate])
 }
 
 model Verse {

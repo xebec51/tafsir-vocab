@@ -1,8 +1,10 @@
 import { prisma } from "@/lib/prisma";
-import { ensureLearner } from "@/lib/learner";
+import { ensureLearner, getDailyStreak } from "@/lib/learner";
+import type { DailyStreakSummary } from "@/lib/daily-streak";
 
 export type DashboardData = {
   learner: { xp: number; streakDays: number };
+  streak: DailyStreakSummary;
   due: number;
   weak: number;
   mastered: number;
@@ -26,8 +28,9 @@ export type DashboardData = {
 
 export async function getDashboardData(learnerId: string): Promise<DashboardData> {
   const now = new Date();
-  const [learner, pages, due, weak, mastered] = await Promise.all([
-    ensureLearner(learnerId),
+  const learnerPromise = ensureLearner(learnerId);
+  const [learner, pages, due, weak, mastered, streak] = await Promise.all([
+    learnerPromise,
     prisma.page.findMany({
       where: { juzId: 14 },
       orderBy: { unitNumber: "asc" },
@@ -54,11 +57,13 @@ export async function getDashboardData(learnerId: string): Promise<DashboardData
     }),
     prisma.wordProgress.count({ where: { learnerId, nextReviewAt: { lte: now } } }),
     prisma.wordProgress.count({ where: { learnerId, weakReviewRequired: { gt: 0 }, weakReviewPassed: { lt: 3 } } }),
-    prisma.wordProgress.count({ where: { learnerId, masteryLevel: "MASTERED" } })
+    prisma.wordProgress.count({ where: { learnerId, masteryLevel: "MASTERED" } }),
+    learnerPromise.then((learner) => getDailyStreak(learnerId, learner.lastStudyDate, now))
   ]);
 
   return {
-    learner: { xp: learner.xp, streakDays: learner.streakDays },
+    learner: { xp: learner.xp, streakDays: streak.current },
+    streak,
     due,
     weak,
     mastered,

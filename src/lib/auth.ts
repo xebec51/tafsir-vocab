@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { mergeSentenceProgress } from "@/lib/sentence-progress";
 import { hashSessionToken, newSessionToken, SESSION_MAX_AGE_SECONDS } from "@/lib/session";
+import { dailyStudyData, getDailyStreak } from "@/lib/learner";
 
 export function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
@@ -55,6 +56,8 @@ export async function mergeAnonymousProgress(userId: string, anonymousLearnerId:
     }
 
     if (!anonymousLearnerId || anonymousLearnerId === target.id) return target;
+    await tx.$queryRaw`SELECT "id" FROM "Learner" WHERE "id" IN (${target.id}, ${anonymousLearnerId}) ORDER BY "id" FOR UPDATE`;
+    target = await tx.learner.findUniqueOrThrow({ where: { id: target.id } });
     const source = await tx.learner.findFirst({
       where: { id: anonymousLearnerId, userId: null, isAnonymous: true }
     });
@@ -144,12 +147,21 @@ export async function mergeAnonymousProgress(userId: string, anonymousLearnerId:
 
     await tx.attempt.updateMany({ where: { learnerId: source.id }, data: { learnerId: target.id } });
     await mergeSentenceProgress(tx, source.id, target.id);
+    await tx.$executeRaw`
+      INSERT INTO "DailyStudy" ("learnerId", "studyDate")
+      SELECT ${target.id}, "studyDate" FROM "DailyStudy" WHERE "learnerId" = ${source.id}
+      ON CONFLICT DO NOTHING
+    `;
+    for (const date of [target.lastStudyDate, source.lastStudyDate]) {
+      if (date) await tx.dailyStudy.createMany({ data: dailyStudyData(target.id, date), skipDuplicates: true });
+    }
+    const streak = await getDailyStreak(target.id, null, new Date(), tx);
     target = await tx.learner.update({
       where: { id: target.id },
       data: {
         displayName,
         xp: target.xp + source.xp,
-        streakDays: Math.max(target.streakDays, source.streakDays),
+        streakDays: streak.current,
         tafsirAttempts: target.tafsirAttempts + source.tafsirAttempts,
         tafsirSuccessful: target.tafsirSuccessful + source.tafsirSuccessful,
         lastStudyDate: !target.lastStudyDate ? source.lastStudyDate : !source.lastStudyDate ? target.lastStudyDate : target.lastStudyDate > source.lastStudyDate ? target.lastStudyDate : source.lastStudyDate,

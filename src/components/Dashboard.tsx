@@ -1,10 +1,11 @@
 import Link from "next/link";
 import {
-  ArrowRight, BookOpenText, Check, ChevronRight, Flame, LockKeyhole,
+  ArrowRight, BookOpenText, Check, ChevronRight, LockKeyhole,
   Repeat2, RotateCcw, Sparkles, Star, Target, Trophy
 } from "lucide-react";
 import type { DashboardData } from "@/lib/dashboard";
 import { JUZ_14 } from "@/lib/juz14";
+import DailyStreak from "@/components/DailyStreak";
 
 function lessonCountFor(coreWordCount: number, savedLessonCount?: number) {
   return Math.max(savedLessonCount ?? 1, Math.max(1, Math.ceil(coreWordCount / 6)));
@@ -39,10 +40,6 @@ export default function Dashboard({ data }: { data: DashboardData | null }) {
             <h1>Ready for today&apos;s study?</h1>
             <p>Build reliable Arabic-to-English recall, one Mushaf page at a time.</p>
           </div>
-          <div className="streak-badge" aria-label={`${data?.learner.streakDays ?? 0} day streak`}>
-            <Flame size={22} />
-            <div><strong>{data?.learner.streakDays ?? 0}</strong><span>day streak</span></div>
-          </div>
         </section>
 
         {!data && (
@@ -50,6 +47,7 @@ export default function Dashboard({ data }: { data: DashboardData | null }) {
             Course data is unavailable. <Link href="/setup"><strong>Check setup status</strong></Link>
           </div>
         )}
+        {data ? <DailyStreak streak={data.streak} /> : null}
 
         <section className="overview-grid" aria-label="Daily learning overview">
           <div className="continue-card">

@@ -1,6 +1,6 @@
 import type { Prisma, WordProgress } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { ensureLearner, nextStreak } from "@/lib/learner";
+import { dailyStudyData, ensureLearner, nextStreak } from "@/lib/learner";
 import { masteryFromProgress, starsForAccuracy } from "@/lib/mastery";
 import { nextReview } from "@/lib/srs";
 import { maxAccessibleLesson } from "@/lib/course";
@@ -131,6 +131,7 @@ export async function recordStudyAttempt(learnerId: string, sessionId: string, i
   await ensureLearner(learnerId);
   try {
     return await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Learner" WHERE "id" = ${learnerId} FOR UPDATE`;
       const duplicate = await tx.attempt.findUnique({ where: { clientAttemptId: input.attemptId }, select: { correct: true, xpAwarded: true, studySessionId: true } });
       if (duplicate) {
         if (duplicate.studySessionId !== sessionId) throw new Error("Attempt id belongs to another session.");
@@ -163,9 +164,11 @@ export async function recordStudyAttempt(learnerId: string, sessionId: string, i
       const nextWeak = nextWeakReviewProgress({ required: current?.weakReviewRequired ?? 0, passed: current?.weakReviewPassed ?? 0 }, correct, session.kind === "WEAK");
       const weakUpdate = !correct || session.kind === "WEAK" ? { weakReviewRequired: nextWeak.required, weakReviewPassed: nextWeak.passed } : {};
       await tx.wordProgress.upsert({ where: { learnerId_lexemeId: { learnerId, lexemeId: question.lexemeId } }, update: { ...state, ...weakUpdate, lastReviewedAt: new Date() }, create: { learnerId, lexemeId: question.lexemeId, ...state, ...weakUpdate, lastReviewedAt: new Date() } });
-      await tx.attempt.create({ data: { learnerId, lexemeId: question.lexemeId, occurrenceId: question.occurrenceId, exerciseType: question.type, correct, response: input.response, responseTimeMs: input.responseTimeMs, xpAwarded, clientAttemptId: input.attemptId, studySessionId: sessionId, questionKey: question.key } });
+      const now = new Date();
+      await tx.attempt.create({ data: { learnerId, lexemeId: question.lexemeId, occurrenceId: question.occurrenceId, exerciseType: question.type, correct, response: input.response, responseTimeMs: input.responseTimeMs, xpAwarded, clientAttemptId: input.attemptId, studySessionId: sessionId, questionKey: question.key, createdAt: now } });
       const learner = await tx.learner.findUniqueOrThrow({ where: { id: learnerId } });
-      await tx.learner.update({ where: { id: learnerId }, data: { xp: { increment: xpAwarded }, streakDays: nextStreak(learner.lastStudyDate, learner.streakDays), lastStudyDate: new Date() } });
+      await tx.dailyStudy.createMany({ data: dailyStudyData(learnerId, now), skipDuplicates: true });
+      await tx.learner.update({ where: { id: learnerId }, data: { xp: { increment: xpAwarded }, streakDays: nextStreak(learner.lastStudyDate, learner.streakDays, now), lastStudyDate: now } });
       return { correct, xpAwarded, duplicate: false };
     }, { isolationLevel: "Serializable" });
   } catch (error) {
@@ -179,6 +182,7 @@ export async function recordStudyAttempt(learnerId: string, sessionId: string, i
 
 export async function finalizeStudySession(learnerId: string, sessionId: string) {
   return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Learner" WHERE "id" = ${learnerId} FOR UPDATE`;
     const session = await tx.studySession.findFirst({ where: { id: sessionId, learnerId } });
     if (!session) throw new Error("Study session was not found.");
     if (session.status === "COMPLETED") return session.result;

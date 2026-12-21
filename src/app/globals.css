@@ -195,6 +195,30 @@ p { line-height: 1.65; }
 .streak-badge div { display: grid; }
 .streak-badge strong { color: var(--ink); font-size: 19px; line-height: 1.1; }
 .streak-badge span { color: var(--muted); font-size: 12px; }
+.daily-streak-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 1fr); align-items: center; gap: 14px 28px; margin-bottom: 20px; padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow-sm); }
+.daily-streak-overview { display: flex; align-items: center; gap: 12px; }
+.daily-streak-icon { display: grid; place-items: center; width: 48px; height: 48px; flex: 0 0 auto; border-radius: 50%; background: var(--surface-soft); color: var(--muted); }
+.daily-streak-icon.active { background: var(--gold-soft); color: var(--gold); }
+.daily-streak-overview h2 { font-size: 18px; line-height: 1.2; margin: 0; }
+.daily-streak-overview h2 strong { font-size: 29px; }
+.daily-streak-overview p { margin: 5px 0 0; font-size: 12px; color: var(--muted); }
+.daily-streak-best { margin-left: auto; padding-left: 12px; border-left: 1px solid var(--line); display: grid; gap: 4px; text-align: center; flex-shrink: 0; }
+.daily-streak-best strong { font-size: 20px; line-height: 1; }
+.daily-streak-best span { font-size: 11px; color: var(--muted); }
+.daily-streak-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0; margin: 0; gap: 4px; list-style: none; }
+.daily-streak-week li { display: grid; justify-items: center; gap: 6px; color: var(--muted); font-size: 11px; font-weight: 700; }
+.daily-streak-day { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; font-size: 12px; background: var(--surface-soft); color: var(--muted); }
+.daily-streak-week .studied .daily-streak-day { color: white; background: var(--primary); border-color: var(--primary); }
+.daily-streak-week .today { color: var(--primary-strong); }
+.daily-streak-week .today .daily-streak-day { outline: 2px solid var(--primary); outline-offset: 2px; }
+.daily-streak-help { grid-column: 1 / -1; color: var(--muted); font-size: 11px; margin: 0; line-height: 1.5; }
+@media (max-width: 760px) {
+  .daily-streak-card { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 16px; }
+  .daily-streak-overview { gap: 10px; }
+  .daily-streak-icon { width: 42px; height: 42px; }
+  .daily-streak-week { gap: 4px; }
+  .daily-streak-day { width: 30px; height: 30px; }
+}
 .notice { margin: 16px 0; border: 1px solid #ead59c; border-radius: 8px; padding: 14px 16px; background: var(--gold-soft); color: #654812; }
 .notice a { text-decoration: underline; }
 

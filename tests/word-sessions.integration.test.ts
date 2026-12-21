@@ -6,6 +6,9 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../src/lib/prisma";
 import { createStudySession, recordStudyAttempt } from "../src/lib/study-sessions";
 import { freezeLegacyWordSessions } from "../src/lib/word-session-freeze";
+import { getDailyStreak } from "../src/lib/learner";
+import { mergeAnonymousProgress } from "../src/lib/auth";
+import { studyDate } from "../src/lib/daily-streak";
 
 test("Word sessions freeze server keys, public prompts, and legacy plans", async () => {
   const host = new URL(process.env.DATABASE_URL ?? "postgresql://unused@localhost/unused").hostname;
@@ -33,6 +36,8 @@ test("Word sessions freeze server keys, public prompts, and legacy plans", async
     assert.equal((await answer(`${lexeme.id}:CONTEXT`, "revelation")).correct, true);
     assert.equal((await answer(`${lexeme.id}:ARABIC_TO_ENGLISH`, "changed occurrence")).correct, false);
     assert.equal((await answer(`${lexeme.id}:ENGLISH_TO_ARABIC`, "كتاب")).correct, true);
+    assert.equal(await prisma.dailyStudy.count({ where: { learnerId } }), 1);
+    assert.equal((await getDailyStreak(learnerId)).studiedToday, true);
 
     // Exercise the exact migration SQL with historical, partially frozen, and unresolved entries.
     const legacyPlan = [
@@ -71,6 +76,34 @@ test("Word sessions freeze server keys, public prompts, and legacy plans", async
   } finally {
     await prisma.learner.deleteMany({ where: { id: learnerId } });
     await prisma.lexeme.delete({ where: { id: lexeme.id } });
+    await prisma.$disconnect();
+  }
+});
+
+test("anonymous daily study history merges without counting overlapping days twice", async () => {
+  const host = new URL(process.env.DATABASE_URL ?? "postgresql://unused@localhost/unused").hostname;
+  assert.ok(["localhost", "127.0.0.1"].includes(host) || process.env.SENTENCE_TEST_DATABASE === "1", "Select an isolated validation database.");
+  const id = `streak_merge_${randomUUID()}`;
+  const sourceId = `${id}_anonymous`, targetId = `${id}_account`;
+  const today = studyDate(new Date());
+  const yesterday = new Date(today.getTime() - 86_400_000);
+  const twoDaysAgo = new Date(today.getTime() - 2 * 86_400_000);
+  try {
+    await prisma.user.create({ data: { id, passwordHash: "unused", learner: { create: { id: targetId, isAnonymous: false } } } });
+    await prisma.learner.create({ data: { id: sourceId, isAnonymous: true } });
+    await prisma.dailyStudy.createMany({ data: [
+      { learnerId: sourceId, studyDate: today }, { learnerId: sourceId, studyDate: yesterday },
+      { learnerId: targetId, studyDate: yesterday }, { learnerId: targetId, studyDate: twoDaysAgo }
+    ] });
+    await mergeAnonymousProgress(id, sourceId, "Streak test");
+    const summary = await getDailyStreak(targetId);
+    assert.equal(summary.totalDays, 3);
+    assert.equal(summary.current, 3);
+    assert.equal(await prisma.dailyStudy.count({ where: { learnerId: sourceId } }), 0);
+    assert.equal(await prisma.dailyStudy.count({ where: { learnerId: targetId } }), 3);
+  } finally {
+    await prisma.learner.deleteMany({ where: { id: { in: [sourceId, targetId] } } });
+    await prisma.user.deleteMany({ where: { id } });
     await prisma.$disconnect();
   }
 });

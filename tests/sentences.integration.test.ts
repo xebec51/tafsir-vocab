@@ -74,6 +74,7 @@ test("PostgreSQL sentence sessions preserve attempts, schedules and ownership", 
       assert.equal((await prisma.learner.findUniqueOrThrow({ where: { id: learnerA } })).xp - before.xp, 10);
       // Simulate a lost response after commit: retry the same identity again.
       await answer(one.id, q, q.expected, attemptId);
+      assert.equal(await prisma.dailyStudy.count({ where: { learnerId: learnerA } }), 1);
       const results = await Promise.all([finalizeSentenceSession(learnerA, one.id), finalizeSentenceSession(learnerA, one.id)]);
       assert.deepEqual(results[0], results[1]);
       assert.deepEqual(await finalizeSentenceSession(learnerA, one.id), results[0]);

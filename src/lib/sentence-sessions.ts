@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { ensureLearner, nextStreak } from "@/lib/learner";
+import { dailyStudyData, ensureLearner, nextStreak } from "@/lib/learner";
 import { nextReview } from "@/lib/srs";
 import { masteryFromProgress } from "@/lib/mastery";
 import { alignedWordAudio } from "@/lib/audio";
@@ -170,9 +170,11 @@ export async function answerSentence(learnerId: string, id: string, input: { att
     const data = { correctCount, wrongCount, streakCorrect, ...schedule, masteryLevel: masteryFromProgress({ correctCount, wrongCount, streakCorrect, intervalDays: schedule.intervalDays }), lastReviewedAt: new Date(), completedAt: progress?.completedAt ?? (correct ? new Date() : null) };
     await tx.sentenceProgress.upsert({ where: { learnerId_segmentId: { learnerId, segmentId: question.segmentId } }, create: { learnerId, segmentId: question.segmentId, ...data }, update: data });
     const xpAwarded = previous.length === 0 ? correct ? 10 : 2 : 0;
-    await tx.sentenceQuizAttempt.create({ data: { id: input.attemptId, learnerId, sessionId: id, segmentId: question.segmentId, questionKey: question.key, response: input.response, correct, responseTimeMs: input.responseTimeMs, xpAwarded } });
+    const now = new Date();
+    await tx.sentenceQuizAttempt.create({ data: { id: input.attemptId, learnerId, sessionId: id, segmentId: question.segmentId, questionKey: question.key, response: input.response, correct, responseTimeMs: input.responseTimeMs, xpAwarded, createdAt: now } });
     const learner = await tx.learner.findUniqueOrThrow({ where: { id: learnerId } });
-    await tx.learner.update({ where: { id: learnerId }, data: { xp: { increment: xpAwarded }, streakDays: nextStreak(learner.lastStudyDate, learner.streakDays), lastStudyDate: new Date() } });
+    await tx.dailyStudy.createMany({ data: dailyStudyData(learnerId, now), skipDuplicates: true });
+    await tx.learner.update({ where: { id: learnerId }, data: { xp: { increment: xpAwarded }, streakDays: nextStreak(learner.lastStudyDate, learner.streakDays, now), lastStudyDate: now } });
     return { correct, english: question.english, expected: question.expected, explanation: question.explanation, progress: sessionProgress(session.mode, plan, [...attempts, { questionKey: question.key, correct }]) };
   }, { timeout: 20000 });
 }
