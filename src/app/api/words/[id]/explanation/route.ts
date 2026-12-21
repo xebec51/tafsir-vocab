@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getQuizContext } from "@/lib/contextual-quiz";
 import { resolveWordQuizContent } from "@/lib/word-content";
-import { getWordNumberForms, relatedWordLocations, specificWordExplanations, wordMorphology, type WordExplanationData } from "@/lib/word-explanations";
+import { getQuranMorph, getWordNumberForms, relatedWordLocations, specificWordExplanations, wordMorphology, type WordExplanationData } from "@/lib/word-explanations";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -35,6 +35,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const result: WordExplanationData = {
     location: word.location, english, arabic: word.arabic, verseKey: word.verseKey,
     contextArabic: word.contextArabic, morphology: morphology ?? null, numberForms: getWordNumberForms(word.location, word.arabic),
+    quranMorph: getQuranMorph(word.location, word.arabic),
     contextualMeaning: specific?.context || contextual.explanation,
     grammarNote: specific?.grammar ?? null,
     source: specific?.source ?? `https://corpus.quran.com/wordmorphology.jsp?location=(${word.location})`,

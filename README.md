@@ -300,3 +300,18 @@ The occurrence-level morphology index for Juz 14 is derived from the [Quranic Ar
 To regenerate the index, supply the audited Juz 14 occurrence JSON (including location and exact Arabic) and the original corpus morphology text to `python scripts/build-word-explanations.py occurrences.json morphology.txt`. The generator does not modify the database.
 
 Nominal number examples are generated from Quranic Arabic Corpus v0.4, including matching lemmas outside Juz 14. Supplementary singulars cite [Dalil Jumu' al-Taksir](https://github.com/forzagreen/ar-plurals) (Marwan al-Bawwab, Muhammad Hassan al-Tayyan, Mamdouh Othman; data published by Wael Tellat and Michel Bakni, CC BY 4.0) and linked dictionaries. These are lexical examples and can differ in sense between ayat. Regenerate the Quranic index using `python scripts/build-word-number-forms.py morphology.txt`.
+
+### QuranMorph and Qabas
+
+The generated Juz 14 index integrates QuranMorph v1.0 (29 January 2025) and locally verifies its linked dictionary identifiers and singular headwords against Qabas v1.1 (10 July 2024). QuranMorph annotations have been selected and associated with TafsirVocab occurrences; grammatical-number examples use Quranic Arabic Corpus v0.4 and QuranMorph lemma identifiers. 2,496 of 2,499 occurrences match the source text and position after normalizing Uthmani spelling. Three source token mismatches (15:36:2, 15:39:2, 15:41:4) retain the original explanation. One QuranMorph lemma (15:1:1) is absent from the provided Qabas version. The source packages remain local. Qabas dictionary records are not republished as a modified dataset.
+
+Regenerate with `python scripts/build-quranmorph.py Quran Qabas test-results/quranic-corpus-morphology.txt`.
+
+**Required citations**
+
+- Diyam Akra, Tymaa Hammouda, Mustafa Jarrar (2025). *QuranMorph: Morphologically Annotated Quranic Corpus*. Technical Report, Birzeit University. [Dataset](https://sina.birzeit.edu/quran/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Mustafa Jarrar, Tymaa Hammouda (2024). *Qabas: An Open-Source Arabic Lexicographic Database*. LREC-COLING 2024, pp. 13363–13370, Torino, Italia. ELRA and ICCL. [Paper](https://www.jarrar.info/publications/JH24.pdf) · [Qabas](https://sina.birzeit.edu/qabas) · [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/).
+- Mustafa Jarrar, Hamzeh Amayreh (2019). *An Arabic-Multilingual Database with a Lexicographic Search Engine*. NLDB 2019, pp. 234–246, LNCS 11608, Springer. [Paper](https://www.jarrar.info/publications/JA19.pdf).
+- Mustafa Jarrar (2021). *The Arabic Ontology - An Arabic Wordnet with Ontologically Clean Content*. Applied Ontology 16(1), pp. 1–26, IOS Press. [Paper](https://www.jarrar.info/publications/J21.pdf).
+
+Copyright © 2025 (QuranMorph) and 2024 (Qabas), Birzeit University, SinaLab. Used for educational purposes under the supplied licenses.

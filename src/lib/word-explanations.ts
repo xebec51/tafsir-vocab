@@ -1,5 +1,6 @@
 import morphologyData from "../../data/juz14/word-morphology.json";
 import numberFormsData from "../../data/juz14/word-number-forms.json";
+import quranMorphData from "../../data/juz14/quranmorph.json";
 
 export type WordMorphology = {
   arabic: string;
@@ -65,6 +66,7 @@ export type WordExplanationData = {
   contextArabic: string | null;
   morphology: WordMorphology | null;
   numberForms: WordNumberForms | null;
+  quranMorph: QuranMorphAnnotation | null;
   contextualMeaning: string;
   grammarNote: string | null;
   source: string;
@@ -73,9 +75,9 @@ export type WordExplanationData = {
 };
 
 
-type NumberForm = { arabic: string; location?: string; source?: string };
+type NumberForm = { arabic: string; location?: string; source?: string; };
 export type WordNumberForms = {
-  number: "S" | "D" | "P";
+  number: "S" | "D" | "P" | null;
   singular: NumberForm[];
   dual: NumberForm[];
   plural: NumberForm[];
@@ -83,17 +85,47 @@ export type WordNumberForms = {
 
 const numberForms = numberFormsData as Record<string, WordNumberForms>;
 
-export function getWordNumberForms(location: string, arabic: string): WordNumberForms | null {
-  if (!wordMorphology(location, arabic)) return null;
-  const value = numberForms[location];
-  if (!value) return null;
-  const dictionarySingular = nominalSingulars[location];
-  if (dictionarySingular && !value.singular.length) {
-    return { ...value, singular: [dictionarySingular] };
-  }
-  return value;
+export type QuranMorphAnnotation = {
+  lemma: string;
+  lemmaId: string;
+  pos: string;
+  posCode: string;
+  dictionaryVerified: boolean;
+  singularVerified: boolean;
+  number: "S" | "D" | "P" | null;
+  singular: NumberForm[];
+  dual: NumberForm[];
+  plural: NumberForm[];
+};
+
+const quranMorph = quranMorphData as Record<string, QuranMorphAnnotation>;
+export const qabasLemmaUrl = (id: string) => `https://sina.birzeit.edu/qabas/lemma/${encodeURIComponent(id)}`;
+
+export function getQuranMorph(location: string, arabic: string): QuranMorphAnnotation | null {
+  return wordMorphology(location, arabic) ? quranMorph[location] ?? null : null;
 }
 
+export function getWordNumberForms(location: string, arabic: string): WordNumberForms | null {
+  const word = wordMorphology(location, arabic);
+  if (!word || !["N", "ADJ"].includes(word.tag)) return null;
+  const value = numberForms[location];
+  const annotation = getQuranMorph(location, arabic);
+  const number = annotation?.number ?? value?.number;
+  if (!number && !annotation?.singularVerified && !annotation?.singular.length && !annotation?.dual.length && !annotation?.plural.length) return null;
+
+  const dictionarySingular = nominalSingulars[location];
+  const verifiedLemma = annotation?.singularVerified
+    ? [{ arabic: annotation.lemma, source: qabasLemmaUrl(annotation.lemmaId) }]
+    : [];
+  return {
+    number: number ?? null,
+    singular: dictionarySingular && !value?.singular.length
+      ? [dictionarySingular]
+      : verifiedLemma.length ? verifiedLemma : annotation?.singular.length ? annotation.singular : value?.singular ?? [],
+    dual: annotation?.dual.length ? annotation.dual : value?.dual ?? [],
+    plural: annotation?.plural.length ? annotation.plural : value?.plural ?? []
+  };
+}
 const pluralsSource = "https://github.com/forzagreen/ar-plurals";
 const nominalSingulars: Record<string, NumberForm> = {
   "15:21:6": { arabic: "خِزَانَة", source: "https://en.wiktionary.org/wiki/خزانة" },

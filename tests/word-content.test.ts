@@ -4,7 +4,7 @@ import { gradeFrozenWordAnswer, resolveWordBreakdownContent, resolveWordQuizCont
 import { getQuizContext, safeWordDistractor, unambiguousMatchingBatches, verseWordParts, wordChoicePool } from "../src/lib/contextual-quiz";
 import risk from "../data/juz14/word-context-risk.json";
 import morphology from "../data/juz14/word-morphology.json";
-import { getWordNumberForms, wordMorphology, relatedWordLocations, specificWordExplanations } from "../src/lib/word-explanations";
+import { getQuranMorph, getWordNumberForms, wordMorphology, relatedWordLocations, specificWordExplanations } from "../src/lib/word-explanations";
 
 const lexeme = { englishPrimary: "the path", englishAlternatives: '["a road"]', indonesian: "jalan" };
 const source = { sourceEnglish: "original path", sourceIndonesian: "sumber" };
@@ -146,4 +146,28 @@ test("nominal forms distinguish attested Quranic examples and dictionary singula
   const hearts = getWordNumberForms("15:12:4", morphology["15:12:4"].arabic)!;
   assert.ok(hearts.singular.length && hearts.dual.length && hearts.plural.length);
   assert.equal(getWordNumberForms("15:21:6", "invalid"), null);
+});
+
+test("QuranMorph supplies occurrence-aligned dictionary lemmas and separates same-root words", () => {
+  const treasure = getQuranMorph("15:21:6", morphology["15:21:6"].arabic)!;
+  const keeper = getQuranMorph("15:22:12", morphology["15:22:12"].arabic)!;
+  assert.equal(treasure.lemmaId, "2021817700");
+  assert.equal(keeper.lemmaId, "2021817500");
+  assert.equal(treasure.posCode, "NOUN");
+  assert.equal(treasure.singularVerified, true);
+  assert.equal(keeper.singularVerified, true);
+  assert.ok(keeper.plural.some(form => form.location === "39:71:14"));
+  assert.equal(getQuranMorph("15:36:2", morphology["15:36:2"].arabic), null);
+  assert.equal(getQuranMorph("15:21:6", "invalid"), null);
+  assert.equal(Object.entries(morphology).filter(([location, word]) => getQuranMorph(location, word.arabic)).length, 2496);
+  assert.equal(getQuranMorph("15:1:1", morphology["15:1:1"].arabic)?.dictionaryVerified, false);
+});
+
+test("Qabas-verified singular headword fills previously missing nominal forms", () => {
+  const angels = getWordNumberForms("15:7:4", morphology["15:7:4"].arabic)!;
+  assert.equal(angels.number, "P");
+  assert.equal(angels.singular[0].arabic, "مَلَكٌ");
+  assert.equal(angels.singular[0].source, "https://sina.birzeit.edu/qabas/lemma/202002750");
+  assert.ok(angels.dual.some(form => form.location === "2:102:20"));
+  assert.ok(angels.plural.length);
 });

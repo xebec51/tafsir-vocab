@@ -54,8 +54,13 @@ function ExplanationPanel({ occurrenceId, arabic, english, frozenContext }: Prop
           {m.patternNote ? <p className="helper">{m.patternNote}</p> : !m.pattern && m.root ? <p className="helper">Exact wazan is pending verification.</p> : null}
         </> : <p className="helper">Morphology pending verification for this occurrence.</p>}
       </section>
+      {data.quranMorph ? <section><h4>Dictionary Form <span lang="ar" dir="rtl">المدخل المعجمي</span></h4>
+        <p className="arabic-small" lang="ar" dir="rtl">{data.quranMorph.lemma}</p>
+        <p><span lang="ar" dir="rtl">{data.quranMorph.pos}</span> · {data.quranMorph.posCode}</p>
+        {data.quranMorph.dictionaryVerified ? <a href={`https://sina.birzeit.edu/qabas/lemma/${encodeURIComponent(data.quranMorph.lemmaId)}`} target="_blank" rel="noreferrer">Open Qabas dictionary entry</a> : null}
+      </section> : null}
       {data.numberForms ? <section><h4>Singular, Dual &amp; Plural</h4>
-        <p className="helper">This occurrence: {data.numberForms.number === "S" ? "singular" : data.numberForms.number === "D" ? "dual" : "plural"}. Quranic examples retain their case endings; the same lemma may have different senses.</p>
+        <p className="helper">This occurrence: {data.numberForms.number === "S" ? "singular" : data.numberForms.number === "D" ? "dual" : data.numberForms.number === "P" ? "plural" : "number not explicitly annotated"}. Quranic examples may retain prefixes, suffixes and case endings. The same lemma may have different senses.</p>
         <dl className="number-forms">{(["singular", "dual", "plural"] as const).map((number) => <div key={number}><dt>{number === "singular" ? "Singular · مفرد" : number === "dual" ? "Dual · مثنى" : "Plural · جمع"}</dt><dd>{data.numberForms![number].length ? data.numberForms![number].map((form) => <a key={form.location ?? form.arabic} href={form.source ?? `https://corpus.quran.com/wordmorphology.jsp?location=(${form.location})`} target="_blank" rel="noreferrer"><span className="arabic-small" dir="rtl" lang="ar">{form.arabic}</span><small>{form.location ? form.location.split(":").slice(0, 2).join(":") : "Dictionary"}</small></a>) : <span className="helper">Not yet annotated</span>}</dd></div>)}</dl>
       </section> : null}
       <section><h4>Contextual Meaning</h4><p><strong>{english ?? data.english ?? "Meaning pending curation"}</strong></p>
@@ -69,6 +74,12 @@ function ExplanationPanel({ occurrenceId, arabic, english, frozenContext }: Prop
       <section><h4>Related Words</h4>
         {data.related.length ? <ul className="explanation-related">{data.related.map((word) => <li key={word.location}><span className="arabic-small" lang="ar" dir="rtl">{word.arabic}</span><div><strong>{word.english ?? "Meaning pending curation"}</strong><p>{word.classification}{word.pattern ? <> · <span lang="ar" dir="rtl">{word.pattern}</span></> : null}</p><a href={`https://corpus.quran.com/wordmorphology.jsp?location=(${word.location})`} target="_blank" rel="noreferrer">{word.location.split(":").slice(0, 2).join(":")}</a></div></li>)}</ul> : <p className="helper">{m?.root ? "No other annotated form of this root in Juz 14." : "Root-based comparison is unavailable."}</p>}
       </section>
+      {data.quranMorph ? <details className="explanation-citations"><summary>QuranMorph &amp; Qabas citations</summary>
+        <p>Akra, D., Hammouda, T., &amp; Jarrar, M. (2025). <a href="https://sina.birzeit.edu/quran/" target="_blank" rel="noreferrer">QuranMorph: Morphologically Annotated Quranic Corpus</a>. Technical Report, Birzeit University. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Selected annotations linked to Juz 14 and Quranic number examples.</p>
+        <p>Jarrar, M., &amp; Hammouda, T. (2024). <a href="https://www.jarrar.info/publications/JH24.pdf" target="_blank" rel="noreferrer">Qabas: An Open-Source Arabic Lexicographic Database</a>. LREC-COLING, 13363–13370. <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noreferrer">CC BY-ND 4.0</a>.</p>
+        <p>Jarrar, M., &amp; Amayreh, H. (2019). <a href="https://www.jarrar.info/publications/JA19.pdf" target="_blank" rel="noreferrer">An Arabic-Multilingual Database with a Lexicographic Search Engine</a>. NLDB, 234–246.</p>
+        <p>Jarrar, M. (2021). <a href="https://www.jarrar.info/publications/J21.pdf" target="_blank" rel="noreferrer">The Arabic Ontology – An Arabic Wordnet with Ontologically Clean Content</a>. Applied Ontology, 16(1), 1–26.</p>
+      </details> : null}
       <div className="explanation-sources"><a href={data.source} target="_blank" rel="noreferrer">Quranic Arabic Corpus · morphology</a>{data.dictionaryUrl ? <a href={data.dictionaryUrl} target="_blank" rel="noreferrer">Root dictionary</a> : null}</div>
     </div>}
   </details>;

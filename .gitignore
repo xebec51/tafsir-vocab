@@ -13,3 +13,7 @@ data/import/*
 .vercel
 .env.local
 .env.*.local
+
+# Licensed source packages supplied by the user; generated teaching index only.
+Qabas/
+Quran/
