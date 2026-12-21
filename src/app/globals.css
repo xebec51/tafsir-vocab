@@ -984,3 +984,9 @@ a.lesson-picker-card:hover { border-color: #aabbb3; transform: translateY(-1px);
 .word-explanation a { color: var(--primary-strong); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
 .explanation-sources { display: flex; flex-wrap: wrap; gap: 8px 14px; }
 .feedback > div, .weak-word-main { min-width: 0; }
+.number-forms { margin: 0; display: grid; gap: 5px; }
+.number-forms > div { padding-block: 6px; border-bottom: 1px solid var(--line); }
+.number-forms dt { font-size: 12px; font-weight: 700; color: var(--muted); }
+.number-forms dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.number-forms dd a { display: grid; justify-items: start; }
+.number-forms dd small { font-size: 11px; }

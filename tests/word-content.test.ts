@@ -4,7 +4,7 @@ import { gradeFrozenWordAnswer, resolveWordBreakdownContent, resolveWordQuizCont
 import { getQuizContext, safeWordDistractor, unambiguousMatchingBatches, verseWordParts, wordChoicePool } from "../src/lib/contextual-quiz";
 import risk from "../data/juz14/word-context-risk.json";
 import morphology from "../data/juz14/word-morphology.json";
-import { wordMorphology, relatedWordLocations, specificWordExplanations } from "../src/lib/word-explanations";
+import { getWordNumberForms, wordMorphology, relatedWordLocations, specificWordExplanations } from "../src/lib/word-explanations";
 
 const lexeme = { englishPrimary: "the path", englishAlternatives: '["a road"]', indonesian: "jalan" };
 const source = { sourceEnglish: "original path", sourceIndonesian: "sumber" };
@@ -134,4 +134,16 @@ test("unannotated particles do not acquire speculative roots or patterns", () =>
   assert.equal(word.root, null);
   assert.equal(word.pattern, null);
   assert.deepEqual(relatedWordLocations("unknown", word), []);
+});
+
+test("nominal forms distinguish attested Quranic examples and dictionary singulars", () => {
+  const treasures = getWordNumberForms("15:21:6", morphology["15:21:6"].arabic)!;
+  const keepers = getWordNumberForms("15:22:12", morphology["15:22:12"].arabic)!;
+  assert.equal(treasures.number, "P");
+  assert.equal(treasures.singular[0].arabic, "خِزَانَة");
+  assert.equal(keepers.singular[0].arabic, "خَازِن");
+  assert.ok(treasures.plural[0].location);
+  const hearts = getWordNumberForms("15:12:4", morphology["15:12:4"].arabic)!;
+  assert.ok(hearts.singular.length && hearts.dual.length && hearts.plural.length);
+  assert.equal(getWordNumberForms("15:21:6", "invalid"), null);
 });

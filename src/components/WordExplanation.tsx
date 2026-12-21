@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useRef, useState } from "react";
 import { BookOpenText, ChevronDown } from "lucide-react";
@@ -54,6 +54,10 @@ function ExplanationPanel({ occurrenceId, arabic, english, frozenContext }: Prop
           {m.patternNote ? <p className="helper">{m.patternNote}</p> : !m.pattern && m.root ? <p className="helper">Exact wazan is pending verification.</p> : null}
         </> : <p className="helper">Morphology pending verification for this occurrence.</p>}
       </section>
+      {data.numberForms ? <section><h4>Singular, Dual &amp; Plural</h4>
+        <p className="helper">This occurrence: {data.numberForms.number === "S" ? "singular" : data.numberForms.number === "D" ? "dual" : "plural"}. Quranic examples retain their case endings; the same lemma may have different senses.</p>
+        <dl className="number-forms">{(["singular", "dual", "plural"] as const).map((number) => <div key={number}><dt>{number === "singular" ? "Singular · مفرد" : number === "dual" ? "Dual · مثنى" : "Plural · جمع"}</dt><dd>{data.numberForms![number].length ? data.numberForms![number].map((form) => <a key={form.location ?? form.arabic} href={form.source ?? `https://corpus.quran.com/wordmorphology.jsp?location=(${form.location})`} target="_blank" rel="noreferrer"><span className="arabic-small" dir="rtl" lang="ar">{form.arabic}</span><small>{form.location ? form.location.split(":").slice(0, 2).join(":") : "Dictionary"}</small></a>) : <span className="helper">Not yet annotated</span>}</dd></div>)}</dl>
+      </section> : null}
       <section><h4>Contextual Meaning</h4><p><strong>{english ?? data.english ?? "Meaning pending curation"}</strong></p>
         <p>{(meaningChanged ? frozenContext : data.contextualMeaning) || "Compare the meaning with the highlighted word in its ayah. A more specific contextual explanation is pending curation."}</p>
         {meaningChanged ? <p className="helper">This question uses its saved meaning.</p> : null}

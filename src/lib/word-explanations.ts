@@ -1,4 +1,5 @@
-﻿import morphologyData from "../../data/juz14/word-morphology.json";
+import morphologyData from "../../data/juz14/word-morphology.json";
+import numberFormsData from "../../data/juz14/word-number-forms.json";
 
 export type WordMorphology = {
   arabic: string;
@@ -63,9 +64,50 @@ export type WordExplanationData = {
   verseKey: string;
   contextArabic: string | null;
   morphology: WordMorphology | null;
+  numberForms: WordNumberForms | null;
   contextualMeaning: string;
   grammarNote: string | null;
   source: string;
   dictionaryUrl: string | null;
   related: Array<{ location: string; arabic: string; english: string | null; classification: string; pattern: string | null }>;
+};
+
+
+type NumberForm = { arabic: string; location?: string; source?: string };
+export type WordNumberForms = {
+  number: "S" | "D" | "P";
+  singular: NumberForm[];
+  dual: NumberForm[];
+  plural: NumberForm[];
+};
+
+const numberForms = numberFormsData as Record<string, WordNumberForms>;
+
+export function getWordNumberForms(location: string, arabic: string): WordNumberForms | null {
+  if (!wordMorphology(location, arabic)) return null;
+  const value = numberForms[location];
+  if (!value) return null;
+  const dictionarySingular = nominalSingulars[location];
+  if (dictionarySingular && !value.singular.length) {
+    return { ...value, singular: [dictionarySingular] };
+  }
+  return value;
+}
+
+const pluralsSource = "https://github.com/forzagreen/ar-plurals";
+const nominalSingulars: Record<string, NumberForm> = {
+  "15:21:6": { arabic: "خِزَانَة", source: "https://en.wiktionary.org/wiki/خزانة" },
+  "15:22:12": { arabic: "خَازِن", source: "https://corpus.quran.com/qurandictionary.jsp?q=xzn" },
+  "15:16:5": { arabic: "بُرْج", source: pluralsSource },
+  "15:40:2": { arabic: "عَبْد", source: pluralsSource },
+  "15:42:2": { arabic: "عَبْد", source: pluralsSource },
+  "15:45:5": { arabic: "عَيْن", source: pluralsSource },
+  "15:47:9": { arabic: "سَرِير", source: pluralsSource },
+  "15:49:2": { arabic: "عَبْد", source: pluralsSource },
+  "16:2:10": { arabic: "عَبْد", source: pluralsSource },
+  "16:8:3": { arabic: "حِمَار", source: pluralsSource },
+  "16:35:29": { arabic: "رَسُول", source: pluralsSource },
+  "16:80:10": { arabic: "جِلْد", source: pluralsSource },
+  "16:112:15": { arabic: "نِعْمَة", source: pluralsSource },
+  "16:121:2": { arabic: "نِعْمَة", source: pluralsSource }
 };
