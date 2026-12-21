@@ -279,7 +279,8 @@ test("PostgreSQL material editor preserves live content, history and learner sna
       const create = () => createSentenceSession(learnerId, { requestId: randomUUID(), scope: "page", segmentId: id, mode: "TYPING" });
       const old = await create(), oldPlan = await sentencePlan(old.id);
       const edit = content("Revised sentence");
-      await changeMaterial(adminId, "SENTENCE", id, { action: "PUBLISH", version: 0, content: edit });
+      const current = await materialDetail("SENTENCE", id);
+      await changeMaterial(adminId, "SENTENCE", id, { action: "PUBLISH", version: current.item.version, content: edit });
       assert.deepEqual(await sentencePlan(old.id), oldPlan);
       const fresh = await create(), [q] = await sentencePlan(fresh.id);
       assert.equal(q.expected, edit.english);
