@@ -92,7 +92,6 @@
 .sentence-match-grid button { min-height: 120px; border: 1px solid var(--line-strong); border-radius: 7px; padding: 12px; background: white; color: var(--ink); font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
 .sentence-match-grid .arabic { font-size: 25px; line-height: 2.1; }
 .sentence-match-grid button.selected { border-color: var(--blue); background: var(--blue-soft); }
-.sentence-match-grid button.matched { border-color: #b8d9c9; background: var(--primary-soft); color: var(--primary-strong); }
 .sentence-result-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 12px; margin: 28px 0; }
 .sentence-result-stats dt { font-size: 12px; color: var(--muted); }
 .sentence-result-stats dd { margin: 5px 0 0; font-weight: 800; font-size: 25px; }
@@ -105,9 +104,9 @@
 .pronunciation-audio .audio-button { min-width: 40px; min-height: 40px; }
 .sentence-recitation { display: flex; align-items: center; gap: 9px; margin: 0 0 18px; color: var(--muted); font-size: 12px; }
 .sentence-word-audio { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.sentence-answer-audio { margin: 16px 0; padding: 18px; border: 1px solid var(--line); border-radius: 12px; }
-.sentence-answer-audio .sentence-arabic { margin: 12px 0; }
-.sentence-answer-audio-controls { display: flex; flex-wrap: wrap; gap: 16px; }
+.sentence-feedback-arabic { margin: 6px 0; font-size: 25px; line-height: 1.9; }
+.sentence-quiz .feedback > div { min-width: 0; }
+.sentence-answer-audio-controls { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 7px; }
 .sentence-answer-audio-controls > div { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .audio-error { color: var(--danger); font-size: 11px; line-height: 1.5; }
 .audio-loading { animation: spin 1s linear infinite; }

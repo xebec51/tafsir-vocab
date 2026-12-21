@@ -6,7 +6,7 @@ import { masteryFromProgress } from "@/lib/mastery";
 import { alignedWordAudio } from "@/lib/audio";
 import { resolveWordBreakdownContent, wordContextCorrection } from "@/lib/word-content";
 import { MaterialContent } from "@/lib/material-validation";
-import { missingPhrase, publicQuestion, sentenceScheduleApplies, sentenceSessionProgress, shuffled, translationMatches, type SentenceMode, type SentenceQuestion } from "@/lib/sentence-quiz";
+import { missingPhrase, publicQuestion, sentenceMatchingOptions, sentenceScheduleApplies, sentenceSessionProgress, shuffled, translationMatches, type SentenceMode, type SentenceQuestion } from "@/lib/sentence-quiz";
 
 export class SentenceError extends Error {
   constructor(message: string, public status = 400) { super(message); }
@@ -18,6 +18,11 @@ const segmentInclude = {
 const candidateSelect = { id: true, arabicText: true, englishTranslation: true, verse: { select: { surah: true, ayahNumber: true, arabicText: true } } } satisfies Prisma.SentenceSegmentSelect;
 type Candidate = Prisma.SentenceSegmentGetPayload<{ select: typeof candidateSelect }>;
 function planFromJson(value: Prisma.JsonValue): SentenceQuestion[] { return value as unknown as SentenceQuestion[]; }
+
+function sessionProgress(mode: string, plan: SentenceQuestion[], attempts: Array<{ questionKey: string; correct: boolean }>) {
+  const progress = sentenceSessionProgress(plan.map((question) => question.key), attempts);
+  return { ...progress, ...(mode === "MATCH" ? { matchingOptions: sentenceMatchingOptions(plan, progress.queue) } : {}) };
+}
 
 export async function createSentenceSession(learnerId: string, input: { requestId: string; mode: SentenceMode; page?: number; segmentId?: string; scope: "page" | "due" | "weak"; retrySessionId?: string }) {
   const [, duplicate] = await Promise.all([ensureLearner(learnerId), prisma.sentenceQuizSession.findUnique({ where: { requestId: input.requestId } })]);
@@ -123,7 +128,7 @@ function serializeSentenceSession(session: Prisma.SentenceQuizSessionGetPayload<
   const plan = planFromJson(session.questionPlan);
   return {
     id: session.id, mode: session.mode as SentenceMode, status: session.status, result: session.result,
-    ...sentenceSessionProgress(plan.map((question) => question.key), session.attempts), createdAt: session.createdAt.toISOString(),
+    ...sessionProgress(session.mode, plan, session.attempts), createdAt: session.createdAt.toISOString(),
     questions: plan.map((question) => ({ ...publicQuestion(question), ...(session.mode === "ENGLISH_TO_ARABIC" ? { englishPrompt: question.english } : {}) })),
     lastFeedback: session.attempts.length ? (() => {
       const last = session.attempts[session.attempts.length - 1];
@@ -147,7 +152,7 @@ export async function answerSentence(learnerId: string, id: string, input: { att
     const duplicate = await tx.sentenceQuizAttempt.findUnique({ where: { id: input.attemptId } });
     if (duplicate) {
       if (duplicate.sessionId !== id || duplicate.learnerId !== learnerId || duplicate.questionKey !== input.questionKey || duplicate.response !== input.response) throw new SentenceError("Attempt identity conflicts with a saved answer.", 409);
-      return { correct: duplicate.correct, english: question.english, expected: question.expected, explanation: question.explanation, progress: sentenceSessionProgress(plan.map((item) => item.key), attempts) };
+      return { correct: duplicate.correct, english: question.english, expected: question.expected, explanation: question.explanation, progress: sessionProgress(session.mode, plan, attempts) };
     }
     if (session.status !== "ACTIVE") throw new SentenceError("Session is already completed.", 409);
     const mastered = new Set(attempts.filter((attempt) => attempt.correct).map((attempt) => attempt.questionKey));
@@ -168,7 +173,7 @@ export async function answerSentence(learnerId: string, id: string, input: { att
     await tx.sentenceQuizAttempt.create({ data: { id: input.attemptId, learnerId, sessionId: id, segmentId: question.segmentId, questionKey: question.key, response: input.response, correct, responseTimeMs: input.responseTimeMs, xpAwarded } });
     const learner = await tx.learner.findUniqueOrThrow({ where: { id: learnerId } });
     await tx.learner.update({ where: { id: learnerId }, data: { xp: { increment: xpAwarded }, streakDays: nextStreak(learner.lastStudyDate, learner.streakDays), lastStudyDate: new Date() } });
-    return { correct, english: question.english, expected: question.expected, explanation: question.explanation, progress: sentenceSessionProgress(plan.map((item) => item.key), [...attempts, { questionKey: question.key, correct }]) };
+    return { correct, english: question.english, expected: question.expected, explanation: question.explanation, progress: sessionProgress(session.mode, plan, [...attempts, { questionKey: question.key, correct }]) };
   }, { timeout: 20000 });
 }
 

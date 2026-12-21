@@ -11,7 +11,7 @@ import { allReviewSessionPlan } from "../src/lib/review-plan";
 import { advanceMasteryQueue, shuffleReviewQueue } from "../src/lib/mastery-queue";
 import { nextWeakReviewProgress, shouldApplySessionSchedule } from "../src/lib/study-sessions";
 import { alignedWordAudio } from "../src/lib/audio";
-import { sentenceSessionProgress } from "../src/lib/sentence-quiz";
+import { sentenceMatchingOptions, sentenceSessionProgress } from "../src/lib/sentence-quiz";
 
 test("word audio must match the source word position and reject another verse or untrusted host", () => {
   assert.equal(alignedWordAudio("wbw/015_001_001.mp3", "15:1:1"), "https://audio.qurancdn.com/wbw/015_001_001.mp3");
@@ -25,6 +25,20 @@ test("word audio must match the source word position and reject another verse or
 test("saved sentence progress moves misses to the end and restores mastered counts", () => {
   assert.deepEqual(sentenceSessionProgress(["a", "b"], [{ questionKey: "a", correct: false }]), { queue: ["b", "a"], total: 2, attempts: 1, correct: 0 });
   assert.deepEqual(sentenceSessionProgress(["a", "b"], [{ questionKey: "a", correct: false }, { questionKey: "b", correct: true }, { questionKey: "a", correct: true }]), { queue: [], total: 2, attempts: 3, correct: 2 });
+});
+
+test("sentence matching removes completed pairs while keeping shared translations and missed pairs", () => {
+  const plan = [
+    { key: "a", expected: "one", options: ["two", "one"] },
+    { key: "b", expected: "one", options: ["two", "one"] },
+    { key: "c", expected: "two", options: ["two", "one"] },
+    { key: "d", expected: "three", options: ["three"] }
+  ];
+  assert.deepEqual(sentenceMatchingOptions(plan, ["b", "c", "d"]), ["two", "one"]);
+  assert.deepEqual(sentenceMatchingOptions(plan, ["c", "d"]), ["two"]);
+  assert.deepEqual(sentenceMatchingOptions(plan, ["d", "c"]), ["two"]);
+  assert.deepEqual(sentenceMatchingOptions(plan, ["d"]), ["three"]);
+  assert.deepEqual(sentenceMatchingOptions(plan, []), []);
 });
 
 test("Arabic normalization removes harakat and orthographic variants", () => {

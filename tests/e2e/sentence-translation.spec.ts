@@ -107,6 +107,12 @@ test("page browsing, saved review, refresh, matching and responsive layout", asy
   await page.locator(".sentence-match-arabic").filter({ hasText: pair.arabic }).click();
   await page.getByRole("button", { name: pair.expected, exact: true }).click();
   await expect(page.getByText("Correct", { exact: true })).toBeVisible({ timeout: 30000 });
+  await expect(page.locator(".sentence-match-arabic")).toHaveCount(0);
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.locator(".sentence-match-arabic")).toHaveCount(2);
+  await expect(page.locator(".sentence-match-arabic").filter({ hasText: pair.arabic })).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(".sentence-match-arabic")).toHaveCount(2);
 });
 
 test("all seven modes save results and account login restores sentence progress", async ({ page }) => {

@@ -26,6 +26,19 @@ export function sentenceSessionProgress(keys: string[], attempts: Array<{ questi
   }
   return { queue, total: keys.length, attempts: attempts.length, correct: attempts.filter((attempt) => attempt.correct).length };
 }
+
+/** Only return options still needed by unfinished pairs in the active group. */
+export function sentenceMatchingOptions(plan: Pick<SentenceQuestion, "key" | "expected" | "options">[], queue: string[]) {
+  const pending = new Set(queue);
+  for (let start = 0; start < plan.length; start += 3) {
+    const group = plan.slice(start, start + 3);
+    const remaining = group.filter((question) => pending.has(question.key));
+    if (!remaining.length) continue;
+    const expected = new Set(remaining.map((question) => question.expected));
+    return group[0].options.filter((option) => expected.has(option));
+  }
+  return [];
+}
 export function normalizeTranslation(value: string) {
   return value.normalize("NFKC").toLowerCase().replace(/[\p{P}\p{S}]/gu, " ").replace(/\s+/g, " ").trim();
 }
