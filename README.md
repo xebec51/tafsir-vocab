@@ -292,3 +292,9 @@ Do **not** treat one word-by-word translation as the absolute lexical meaning of
 4. an English Tafsir explanation.
 
 That distinction is central to the project.
+
+### Word Explanation
+
+The occurrence-level morphology index for Juz 14 is derived from the [Quranic Arabic Corpus v0.4](https://corpus.quran.com/download/) by Kais Dukes (2011, GPL). The generated index uses the corpus location and verifies the imported Arabic before displaying annotations. Base patterns describe the morphological template; uncertain patterns are marked pending verification. Context notes use the existing occurrence-level curation and current published translations. Related words are drawn from the same annotated root in Juz 14, with their own references and meanings.
+
+To regenerate the index, supply the audited Juz 14 occurrence JSON (including location and exact Arabic) and the original corpus morphology text to `python scripts/build-word-explanations.py occurrences.json morphology.txt`. The generator does not modify the database.

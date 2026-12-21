@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { WordContextExplanation } from "@/components/WordQuizContext";
 import { BookOpenText, Check, ClipboardCheck, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { CourseWord } from "@/lib/course";
@@ -72,7 +73,7 @@ export default function TafsirPractice() {
       ) : (
         <div className="feedback feedback-neutral tafsir-feedback" role="status">
           <span className="feedback-icon"><BookOpenText size={22} /></span>
-          <div><strong>Key lexical meaning</strong><span className="key-meaning">{word.english}</span>{word.indonesian ? <span className="helper">Indonesian <span aria-hidden="true">&middot;</span> {word.indonesian}</span> : null}<span className="helper">Check that your explanation preserves the verse context, not only the dictionary gloss.</span></div>
+          <div><strong>Key lexical meaning</strong><span className="key-meaning">{word.english}</span>{word.indonesian ? <span className="helper">Indonesian <span aria-hidden="true">&middot;</span> {word.indonesian}</span> : null}<span className="helper">Check that your explanation preserves the verse context, not only the dictionary gloss.</span><WordContextExplanation word={word} /></div>
           <div className="rating-actions"><button type="button" className="button button-secondary" disabled={saving} onClick={() => void rate(false)}><RotateCcw size={17} /> {saving ? "Saving..." : "Need practice"}</button><button type="button" className="button button-primary" disabled={saving} onClick={() => void rate(true)}><Check size={17} /> {saving ? "Saving..." : "Explained well"}</button></div>
         </div>
       )}

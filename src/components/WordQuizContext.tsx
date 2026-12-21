@@ -1,3 +1,4 @@
+import WordExplanation from "@/components/WordExplanation";
 import { quizContextFor, verseWordParts } from "@/lib/contextual-quiz";
 import type { CourseWord } from "@/lib/course";
 
@@ -17,11 +18,5 @@ export function WordQuizContext({ word, force = false, hideTarget = false }: { w
 }
 
 export function WordContextExplanation({ word }: { word: CourseWord }) {
-  const context = quizContextFor(word);
-  if (!context.required) return null;
-  return <p className="word-context-explanation">
-    <strong>In this ayah</strong>
-    <span>{context.explanation || "Read this meaning together with the surrounding words."} Here: {word.english}.</span>
-    <a href={`https://corpus.quran.com/wordmorphology.jsp?location=(${word.location})`} target="_blank" rel="noreferrer">Quranic Arabic Corpus · grammar</a>
-  </p>;
+  return <WordExplanation occurrenceId={word.occurrenceId} arabic={word.arabic} english={word.english} frozenContext={quizContextFor(word).explanation} />;
 }

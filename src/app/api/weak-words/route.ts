@@ -17,6 +17,7 @@ export async function GET() {
       const occurrence = row.lexeme.attempts[0]?.occurrence ?? row.lexeme.occurrences[0];
       return {
         lexemeId: row.lexemeId,
+        occurrenceId: occurrence?.id ?? null,
         arabic: occurrence?.arabic ?? row.lexeme.arabicDisplay,
         english: resolveWordQuizContent(occurrence ?? {}, row.lexeme).english,
         root: row.lexeme.root,

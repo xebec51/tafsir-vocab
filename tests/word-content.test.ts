@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { gradeFrozenWordAnswer, resolveWordBreakdownContent, resolveWordQuizContent } from "../src/lib/word-content";
 import { getQuizContext, safeWordDistractor, unambiguousMatchingBatches, verseWordParts, wordChoicePool } from "../src/lib/contextual-quiz";
 import risk from "../data/juz14/word-context-risk.json";
+import morphology from "../data/juz14/word-morphology.json";
+import { wordMorphology, relatedWordLocations, specificWordExplanations } from "../src/lib/word-explanations";
 
 const lexeme = { englishPrimary: "the path", englishAlternatives: '["a road"]', indonesian: "jalan" };
 const source = { sourceEnglish: "original path", sourceIndonesian: "sumber" };
@@ -102,4 +104,34 @@ test("the risk audit covers every Juz 14 occurrence and retains compact prompts"
   assert.equal(Object.keys(risk).length, 2499);
   assert.ok(Object.values(risk).some(([reason]) => reason === ""));
   assert.ok(Object.values(risk).some(([reason]) => reason === "verb-preposition"));
+});
+
+test("Word Explanation covers the complete occurrence index and checks source Arabic", () => {
+  assert.deepEqual(Object.keys(morphology).sort(), Object.keys(risk).sort());
+  assert.equal(Object.values(morphology).filter((word) => word.root).length, 1594);
+  for (const [location, word] of Object.entries(morphology)) {
+    assert.ok(wordMorphology(location, word.arabic));
+    assert.equal(wordMorphology(location, word.arabic + "x"), undefined);
+  }
+});
+
+test("storehouses and keepers have the same root but different morphology", () => {
+  const treasures = wordMorphology("15:21:6", morphology["15:21:6"].arabic)!;
+  const keepers = wordMorphology("15:22:12", morphology["15:22:12"].arabic)!;
+  assert.equal(treasures.root, "خ ز ن");
+  assert.equal(keepers.root, treasures.root);
+  assert.equal(treasures.pattern, "فَعَائِل");
+  assert.match(treasures.classification, /broken plural/);
+  assert.equal(keepers.pattern, "فَاعِل");
+  assert.match(keepers.classification, /Active participle.*sound masculine plural/);
+  assert.ok(relatedWordLocations("15:21:6", treasures).includes("15:22:12"));
+  assert.ok(relatedWordLocations("15:22:12", keepers).includes("15:21:6"));
+  assert.match(specificWordExplanations["15:22:12"].grammar, /negation/);
+});
+
+test("unannotated particles do not acquire speculative roots or patterns", () => {
+  const word = Object.values(morphology).find((item) => !item.rootKey && item.tag === "P")!;
+  assert.equal(word.root, null);
+  assert.equal(word.pattern, null);
+  assert.deepEqual(relatedWordLocations("unknown", word), []);
 });

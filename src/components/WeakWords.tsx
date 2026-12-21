@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import WordExplanation from "@/components/WordExplanation";
 import { ArrowRight, CheckCircle2, Target } from "lucide-react";
 import { useEffect, useState } from "react";
 
 type WeakWord = {
   lexemeId: number;
+  occurrenceId: number | null;
   arabic: string;
   english: string | null;
   root: string | null;
@@ -49,6 +51,7 @@ export default function WeakWords() {
                   {word.root ? <span>Root <span aria-hidden="true">&middot;</span> {word.root}</span> : null}
                   <span>{word.masteryLevel.toLowerCase()}</span>
                 </div>
+                {word.occurrenceId ? <WordExplanation occurrenceId={word.occurrenceId} arabic={word.arabic} english={word.english} /> : null}
               </div>
               <div className="weak-score">
                 <span className={`priority-label ${rate < 40 ? "urgent" : ""}`}>{priority}</span>

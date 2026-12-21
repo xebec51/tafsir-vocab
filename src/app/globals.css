@@ -961,3 +961,26 @@ a.lesson-picker-card:hover { border-color: #aabbb3; transform: translateY(-1px);
 }
 .material-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .material-pagination > div { display: flex; gap: 8px; }
+.word-explanation { min-width: 0; width: 100%; margin-block: 8px; text-align: start; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.word-explanation > summary { display: flex; align-items: center; gap: 8px; padding: 10px 12px; min-height: 44px; cursor: pointer; color: var(--primary-strong); font-weight: 750; list-style: none; }
+.word-explanation > summary::-webkit-details-marker { display: none; }
+.word-explanation > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 8px; }
+.word-explanation > summary .explanation-chevron { margin-inline-start: auto; flex-shrink: 0; }
+.word-explanation[open] > summary .explanation-chevron { transform: rotate(180deg); }
+.word-explanation-body { display: grid; gap: 12px; padding: 12px; border-top: 1px solid var(--line); }
+.word-explanation-body section { display: grid; gap: 4px; }
+.word-explanation-body h4 { margin: 0; font-size: 12px; font-weight: 800; color: var(--primary-strong); }
+.word-explanation-body p { margin: 0; }
+.word-explanation-body ul { margin: 0; padding-inline-start: 18px; }
+.explanation-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+.explanation-root, .explanation-pattern { font-family: var(--font-arabic-quran), "Amiri Quran", serif; font-size: 25px; line-height: 1.65; }
+.explanation-root { text-align: start; }
+.explanation-verse { font-size: 22px; line-height: 2.1; padding: 8px; background: var(--surface-soft); border-radius: 6px; }
+.word-explanation-body .explanation-related { list-style: none; padding: 0; display: grid; gap: 6px; }
+.explanation-related li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); padding-block: 5px; }
+.explanation-related li > div { flex: 1; min-width: 100px; }
+.explanation-related .arabic-small { font-size: 23px; }
+.explanation-related p { color: var(--muted); font-size: 12px; }
+.word-explanation a { color: var(--primary-strong); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.explanation-sources { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.feedback > div, .weak-word-main { min-width: 0; }
