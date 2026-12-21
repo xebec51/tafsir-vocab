@@ -1,5 +1,18 @@
 import { prisma } from "@/lib/prisma";
 import { resolveWordQuizContent } from "@/lib/word-content";
+import type { Prisma } from "@prisma/client";
+
+export function reviewOccurrenceInclude(learnerId: string, weak = false) {
+  return {
+    occurrences: { where: { page: { juzId: 14 } }, take: 1, orderBy: { id: "asc" } },
+    attempts: {
+      where: { learnerId, ...(weak ? { correct: false } : {}), occurrence: { page: { juzId: 14 } } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 1,
+      select: { occurrence: true }
+    }
+  } satisfies Prisma.LexemeInclude;
+}
 
 export type CourseWord = {
   lexemeId: number;
@@ -18,6 +31,7 @@ export type CourseWord = {
   audioUrl: string | null;
   courseStatus: string;
   masteryLevel: string;
+  quizContext?: { required: boolean; explanation: string; family: string };
 };
 
 export async function getUnitCourse(unitNumber: number, learnerId: string) {
@@ -165,14 +179,14 @@ export async function getReviewWords(learnerId: string, limit = 20) {
       }
     },
     include: {
-      lexeme: { include: { occurrences: { where: { page: { juzId: 14 } }, take: 1, orderBy: { id: "asc" } } } }
+      lexeme: { include: reviewOccurrenceInclude(learnerId) }
     },
     orderBy: [{ nextReviewAt: "asc" }, { wrongCount: "desc" }],
     take: limit
   });
 
   return rows.flatMap((row) => {
-    const occurrence = row.lexeme.occurrences[0];
+    const occurrence = row.lexeme.attempts[0]?.occurrence ?? row.lexeme.occurrences[0];
     if (!occurrence || !resolveWordQuizContent(occurrence, row.lexeme).english) return [];
     return [{
       lexemeId: row.lexemeId,
@@ -201,11 +215,11 @@ export async function getWeakReviewWords(learnerId: string, limit = 30) {
       weakReviewRequired: { gt: 0 },
       lexeme: { OR: [{ englishPrimary: { not: null } }, { occurrences: { some: { page: { juzId: 14 }, curatedEnglish: { not: null } } } }], occurrences: { some: { page: { juzId: 14 } } } }
     },
-    include: { lexeme: { include: { occurrences: { where: { page: { juzId: 14 } }, take: 1, orderBy: { id: "asc" } } } } },
+    include: { lexeme: { include: reviewOccurrenceInclude(learnerId, true) } },
     orderBy: [{ weakReviewPassed: "asc" }, { wrongCount: "desc" }]
   });
   return rows.filter((row) => row.weakReviewPassed < row.weakReviewRequired).slice(0, limit).flatMap((row) => {
-    const occurrence = row.lexeme.occurrences[0];
+    const occurrence = row.lexeme.attempts[0]?.occurrence ?? row.lexeme.occurrences[0];
     if (!occurrence || !resolveWordQuizContent(occurrence, row.lexeme).english) return [];
     return [{
       lexemeId: row.lexemeId, occurrenceId: occurrence.id, location: occurrence.location, verseKey: occurrence.verseKey,
@@ -238,7 +252,7 @@ export async function getLearnedWords(learnerId: string, options?: { skip?: numb
       }
     },
     include: {
-      lexeme: { include: { occurrences: { where: { page: { juzId: 14 } }, take: 1, orderBy: { id: "asc" } } } }
+      lexeme: { include: reviewOccurrenceInclude(learnerId) }
     },
     orderBy: [{ lastReviewedAt: "asc" }, { id: "asc" }]
     ,
@@ -247,7 +261,7 @@ export async function getLearnedWords(learnerId: string, options?: { skip?: numb
   });
 
   return rows.flatMap((row) => {
-    const occurrence = row.lexeme.occurrences[0];
+    const occurrence = row.lexeme.attempts[0]?.occurrence ?? row.lexeme.occurrences[0];
     if (!occurrence || !resolveWordQuizContent(occurrence, row.lexeme).english) return [];
     return [{
       lexemeId: row.lexemeId,

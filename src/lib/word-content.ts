@@ -1,5 +1,6 @@
 import { normalizeArabic } from "@/lib/arabic";
 import contextCorrections from "../../data/juz14/word-context-corrections.json";
+import contextualNotes from "../../data/juz14/word-context-notes.json";
 
 type LexemeMeaning = { englishPrimary: string | null; englishAlternatives: string; indonesian: string | null; reviewStatus?: string; englishManuallyCurated?: boolean };
 type OccurrenceMeaning = {
@@ -36,6 +37,8 @@ const corrections = new Map(contextCorrections.flatMap((phrase) => phrase.map((w
 ] as const)));
 
 export function wordContextCorrection(location?: string, arabic?: string) {
+  const note = location && (contextualNotes as Record<string, { arabic: string; english: string; alternatives: string[]; explanation: string; indonesian?: string }>)[location];
+  if (note && note.arabic === arabic) return { ...note, indonesian: note.indonesian ?? null };
   const word = location && corrections.get(location);
   if (!word || word.arabic !== arabic) return;
   if (location === "15:33:2") return { english: word.english, indonesian: "tidak", explanation: "لَمْ supplies the negation in لَمْ أَكُن (I was not / I am not)." };
@@ -52,7 +55,7 @@ export function resolveWordQuizContent(occurrence: OccurrenceMeaning, lexeme: Le
   const english = occurrence.curatedEnglish ?? specific?.english ?? (useGeneral ? lexeme.englishPrimary ?? occurrence.sourceEnglish : occurrence.sourceEnglish);
   const alternatives = occurrence.curatedAlternatives != null
     ? wordAlternatives(occurrence.curatedAlternatives)
-    : occurrence.curatedEnglish != null || specific || !useGeneral ? [] : wordAlternatives(lexeme.englishAlternatives);
+    : occurrence.curatedEnglish != null ? [] : specific ? ("alternatives" in specific ? wordAlternatives(specific.alternatives) : []) : !useGeneral ? [] : wordAlternatives(lexeme.englishAlternatives);
   return {
     english,
     alternatives: [...new Set([...(english ? [english] : []), ...alternatives])],

@@ -10,6 +10,8 @@ import { announceProgressUpdated } from "@/lib/progress-client";
 import { WordPronunciation } from "@/components/PronunciationAudio";
 import { advanceMasteryQueue, shuffleReviewQueue } from "@/lib/mastery-queue";
 import { normalizeWordEnglish as normalize } from "@/lib/word-content";
+import { quizContextFor, wordChoicePool } from "@/lib/contextual-quiz";
+import { WordQuizContext, WordContextExplanation } from "@/components/WordQuizContext";
 
 export default function ReviewSession({
   words: initialWords,
@@ -83,10 +85,7 @@ export default function ReviewSession({
   const word = queue[0];
   const options = useMemo(() => {
     if (!word) return [];
-    const pool = [...words, ...distractors]
-      .filter((candidate) => candidate.lexemeId !== word.lexemeId)
-      .map((candidate) => candidate.english)
-      .filter((value) => Boolean(value) && ![word.english, ...word.alternatives].some((accepted) => normalize(value) === normalize(accepted)));
+    const pool = wordChoicePool(word, [...words, ...distractors], "en");
     const unique = [...new Set(pool)];
     const seed = word.lexemeId * 41 + queue.length;
     const shuffled = [...unique].sort((a, b) => ((a.length * 17 + seed) % 97) - ((b.length * 17 + seed) % 97));
@@ -154,10 +153,10 @@ export default function ReviewSession({
     <div className="exercise-card review-card">
       <div className="quiz-status"><span><RotateCcw size={15} /> {mode === "weak" ? "Weak-word remediation" : mode === "all" ? `All learned words${sessionNumber ? ` · Session ${sessionNumber}/${sessionTotal}` : ""}` : mode === "page" ? "Mushaf page review" : "Spaced review"}</span><strong>{sessionScore}% score <small>{score} / {words.length} mastered</small></strong></div>
       <div className="quiz-progress" role="progressbar" aria-label="Review mastery progress" aria-valuemin={0} aria-valuemax={words.length} aria-valuenow={score}><span style={{ width: `${(score / words.length) * 100}%` }} /></div>
-      <p className="question-label">Choose the English meaning for this Qur&apos;anic word.</p>
+      <p className="question-label">{quizContextFor(word).required ? "What does this word mean in this ayah?" : "Choose the English meaning for this Qur'anic word."}</p>
       <div className="prompt-arabic" lang="ar" dir="rtl">{word.arabic}</div>
       <div className="prompt-meta"><span className="verse-tag">Ayah {word.verseKey}</span><span>{queue.length} to master</span></div>
-      {word.contextArabic ? <details className="word-context-disclosure"><summary>Read this word in its ayah</summary><div className="arabic context-arabic" lang="ar" dir="rtl">{word.contextArabic}</div></details> : null}
+      <WordQuizContext word={word} />
       {feedback === null ? <div className="quiz-word-pronunciation"><WordPronunciation key={word.location} word={word} language="ar" /></div> : null}
       <div className="choice-grid review-choice-grid">
         {options.map((option, optionIndex) => {
@@ -175,7 +174,7 @@ export default function ReviewSession({
       {feedback !== null ? (
         <div className={`feedback ${feedback ? "feedback-good" : "feedback-bad"}`} role="status" aria-live="polite">
           <span className="feedback-icon" aria-hidden="true">{feedback ? <Check size={22} /> : <X size={22} />}</span>
-          <div><strong>{feedback ? "Correct" : "Review this one"}</strong><span>Correct answer: {word.english}</span><WordPronunciation word={word} />{word.indonesian ? <span className="helper">Indonesian <span aria-hidden="true">&middot;</span> {word.indonesian}</span> : null}<div className="toolbar"><MaterialEditLink kind="WORD" id={word.lexemeId} label="Edit general meaning" /><MaterialEditLink kind="OCCURRENCE" id={word.occurrenceId} label="Edit meaning in this ayah" /></div></div>
+          <div><strong>{feedback ? "Correct" : "Review this one"}</strong><span>Correct answer: {word.english}</span><WordContextExplanation word={word} /><WordPronunciation word={word} />{word.indonesian ? <span className="helper">Indonesian <span aria-hidden="true">&middot;</span> {word.indonesian}</span> : null}<div className="toolbar"><MaterialEditLink kind="WORD" id={word.lexemeId} label="Edit general meaning" /><MaterialEditLink kind="OCCURRENCE" id={word.occurrenceId} label="Edit meaning in this ayah" /></div></div>
           <button type="button" className="button button-primary feedback-next" disabled={saving} onClick={() => void next()}>{saving ? "Saving..." : feedback ? queue.length === 1 ? "Finish" : "Next" : "Practice again later"} {!saving ? <ArrowRight size={18} /> : null}</button>
         </div>
       ) : null}

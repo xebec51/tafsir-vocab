@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { gradeFrozenWordAnswer, resolveWordBreakdownContent, resolveWordQuizContent } from "../src/lib/word-content";
+import { getQuizContext, safeWordDistractor, unambiguousMatchingBatches, verseWordParts, wordChoicePool } from "../src/lib/contextual-quiz";
+import risk from "../data/juz14/word-context-risk.json";
 
 const lexeme = { englishPrimary: "the path", englishAlternatives: '["a road"]', indonesian: "jalan" };
 const source = { sourceEnglish: "original path", sourceIndonesian: "sumber" };
@@ -62,4 +64,42 @@ test("Arabic answer keys are frozen too, and unfrozen legacy plans fail closed",
   assert.equal(gradeFrozenWordAnswer({ type: "ENGLISH_TO_ARABIC", expected: "كِتَابٌ", accepted: ["كِتَابٌ"] }, "كتاب"), true);
   assert.equal(gradeFrozenWordAnswer({ type: "ENGLISH_TO_ARABIC", expected: "كِتَابٌ", accepted: ["كِتَابٌ"] }, "قلم"), false);
   assert.throws(() => gradeFrozenWordAnswer({ type: "MATCH" }, "path"), /no frozen answer key/);
+});
+
+test("Al-Hijr 15:7 grades contextual bring and accepted equivalents, not bare come", () => {
+  const occurrence = { location: "15:7:3", arabic: "تَأْتِينَا", sourceEnglish: "you bring to us" };
+  const content = resolveWordQuizContent(occurrence, lexeme);
+  assert.equal(content.english, "you bring us");
+  const q = { type: "SRS_REVIEW", expected: content.english!, accepted: content.alternatives };
+  assert.equal(gradeFrozenWordAnswer(q, "You bring us the angels"), true);
+  assert.equal(gradeFrozenWordAnswer(q, "you bring to us"), true);
+  assert.equal(gradeFrozenWordAnswer(q, "you come to us"), false);
+  assert.match(getQuizContext({ ...occurrence, english: content.english! }).explanation, /construction/);
+});
+
+test("future knowledge in 15:3 is contextual; related answer choices cannot be distractors", () => {
+  const word = { lexemeId: 1, location: "15:3:7", arabic: "يَعْلَمُونَ", english: "they will know", alternatives: ["they will come to know"] };
+  const known = { lexemeId: 2, location: "15:4:8", arabic: "مَّعْلُومٌۭ", english: "known", alternatives: [] };
+  const other = { lexemeId: 3, location: "15:4:1", arabic: "وَمَا", english: "and not", alternatives: [] };
+  assert.equal(getQuizContext(word).required, true);
+  assert.match(getQuizContext(word).explanation, /future/);
+  assert.equal(gradeFrozenWordAnswer({ type: "SRS_REVIEW", expected: word.english, accepted: word.alternatives }, "they will come to know"), true);
+  assert.equal(safeWordDistractor(word, known), false);
+  assert.deepEqual(wordChoicePool(word, [known, other], "en"), ["and not"]);
+  assert.equal(unambiguousMatchingBatches([word, known, other], 6).length, 2);
+});
+
+test("verse highlighting uses the correct occurrence, preserving whitespace and pause marks", () => {
+  const verse = "قَالَ ۚ قَالَ رَبُّكَ";
+  const { parts, target } = verseWordParts(verse, "15:28:2", "قَالَ");
+  assert.equal(parts.join(""), verse);
+  assert.equal(parts[target], "قَالَ");
+  assert.equal(parts.slice(0, target).join(""), "قَالَ ۚ ");
+  assert.equal(verseWordParts(verse, "15:28:3", "غَيْرُ").target, -1);
+});
+
+test("the risk audit covers every Juz 14 occurrence and retains compact prompts", () => {
+  assert.equal(Object.keys(risk).length, 2499);
+  assert.ok(Object.values(risk).some(([reason]) => reason === ""));
+  assert.ok(Object.values(risk).some(([reason]) => reason === "verb-preposition"));
 });

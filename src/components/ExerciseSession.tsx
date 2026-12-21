@@ -12,6 +12,8 @@ import { normalizeWordEnglish as normalizeEnglish, wordContextCorrection } from 
 import { WordPronunciation } from "@/components/PronunciationAudio";
 import { announceProgressUpdated } from "@/lib/progress-client";
 import { advanceMasteryQueue } from "@/lib/mastery-queue";
+import { quizContextFor, unambiguousMatchingBatches, wordChoicePool } from "@/lib/contextual-quiz";
+import { WordQuizContext, WordContextExplanation } from "@/components/WordQuizContext";
 
 type QuestionType = "ARABIC_TO_ENGLISH" | "ENGLISH_TO_ARABIC" | "CONTEXT";
 type Question = { type: QuestionType; word: CourseWord };
@@ -29,10 +31,7 @@ function seededShuffle<T>(input: T[], seed: number) {
 
 function optionsFor(word: CourseWord, words: CourseWord[], direction: "en" | "ar") {
   const correct = direction === "en" ? word.english : word.arabic;
-  const pool = words
-    .filter((candidate) => candidate.lexemeId !== word.lexemeId)
-    .map((candidate) => direction === "en" ? candidate.english : candidate.arabic)
-    .filter((value) => Boolean(value) && (direction === "en" ? ![word.english, ...word.alternatives].some((accepted) => normalizeEnglish(value) === normalizeEnglish(accepted)) : normalizeArabic(value) !== normalizeArabic(correct)));
+  const pool = wordChoicePool(word, words, direction);
   const seed = word.lexemeId * 37 + (direction === "en" ? 11 : 23);
   return seededShuffle([correct, ...seededShuffle([...new Set(pool)], seed).slice(0, 3)], seed + 7);
 }
@@ -54,30 +53,33 @@ async function saveAttempts(sessionId: string, attempts: PendingAttempt[]) {
 const MATCH_BATCH_SIZE = 6;
 
 function MatchingRound({ words, onAttempt, onDone, attemptCount, correctAttempts }: { words: CourseWord[]; onAttempt: (word: CourseWord, type: string, correct: boolean, response: string, responseTimeMs: number) => void; onDone: () => void; attemptCount: number; correctAttempts: number }) {
-  const batches = useMemo(() => Array.from({ length: Math.ceil(words.length / MATCH_BATCH_SIZE) }, (_, index) => words.slice(index * MATCH_BATCH_SIZE, (index + 1) * MATCH_BATCH_SIZE)), [words]);
+  const batches = useMemo(() => unambiguousMatchingBatches(words, MATCH_BATCH_SIZE), [words]);
   const [batchIndex, setBatchIndex] = useState(0);
   const [left, setLeft] = useState<CourseWord | null>(null);
   const [right, setRight] = useState<CourseWord | null>(null);
   const [matched, setMatched] = useState<Set<number>>(new Set());
   const [mismatch, setMismatch] = useState<Set<number>>(new Set());
   const [advancing, setAdvancing] = useState(false);
+  const [explained, setExplained] = useState<CourseWord | null>(null);
   const batchWords = batches[batchIndex] ?? [];
   const completedBefore = batches.slice(0, batchIndex).reduce((total, batch) => total + batch.length, 0);
   const english = useMemo(() => seededShuffle(batchWords, batchWords.reduce((sum, word) => sum + word.lexemeId, 17 + batchIndex)), [batchIndex, batchWords]);
 
   function chooseLeft(word: CourseWord) {
-    if (advancing || matched.has(word.lexemeId)) return;
+    if (advancing || mismatch.size || matched.has(word.lexemeId)) return;
+    setExplained(null);
     setLeft(word);
     if (right) resolve(word, right);
   }
 
   function chooseRight(word: CourseWord) {
-    if (advancing || matched.has(word.lexemeId)) return;
+    if (advancing || mismatch.size || !left || matched.has(word.lexemeId)) return;
     setRight(word);
     if (left) resolve(left, word);
   }
 
   function resolve(arabicWord: CourseWord, englishWord: CourseWord) {
+    setExplained(arabicWord);
     if ([arabicWord.english, ...arabicWord.alternatives].some((accepted) => normalizeEnglish(accepted) === normalizeEnglish(englishWord.english))) {
       const next = new Set(matched).add(arabicWord.lexemeId);
       setMatched(next);
@@ -86,18 +88,6 @@ function MatchingRound({ words, onAttempt, onDone, attemptCount, correctAttempts
       setRight(null);
       if (next.size === batchWords.length) {
         setAdvancing(true);
-        setTimeout(() => {
-          if (batchIndex + 1 === batches.length) {
-            onDone();
-            return;
-          }
-          setBatchIndex((index) => index + 1);
-          setMatched(new Set());
-          setLeft(null);
-          setRight(null);
-          setMismatch(new Set());
-          setAdvancing(false);
-        }, 350);
       }
       return;
     }
@@ -109,6 +99,20 @@ function MatchingRound({ words, onAttempt, onDone, attemptCount, correctAttempts
       setRight(null);
       setMismatch(new Set());
     }, 450);
+  }
+
+  function continueMatching() {
+    if (batchIndex + 1 === batches.length) {
+      onDone();
+      return;
+    }
+    setBatchIndex((index) => index + 1);
+    setMatched(new Set());
+    setLeft(null);
+    setRight(null);
+    setMismatch(new Set());
+    setExplained(null);
+    setAdvancing(false);
   }
 
   return (
@@ -125,15 +129,17 @@ function MatchingRound({ words, onAttempt, onDone, attemptCount, correctAttempts
       </div>
       {batches.length > 1 ? <div className="match-batch" aria-label={`Matching round ${batchIndex + 1} of ${batches.length}`}>Round {batchIndex + 1} of {batches.length} <span>{batchWords.length} pairs</span></div> : null}
       <div className={`match-guidance ${left || right ? "active" : ""}`} role="status" aria-live="polite">
-        {left && !right ? <>Arabic selected: <span lang="ar" dir="rtl">{left.arabic}</span>. Now choose its English meaning.</> : right && !left ? <>English selected: <strong>{right.english}</strong>. Now choose its Arabic word.</> : left && right ? "Checking your pair..." : "Start by selecting a word from either column."}
+        {left && !right ? <>Arabic selected: <span lang="ar" dir="rtl">{left.arabic}</span>. Now choose its English meaning.</> : left && right ? "Checking your pair..." : "Select an Arabic word first."}
       </div>
+      {(left ?? explained) && quizContextFor((left ?? explained)!).required ? <WordQuizContext word={(left ?? explained)!} /> : null}
+      {explained ? <WordContextExplanation word={explained} /> : null}
       <div className="match-headings" aria-hidden="true"><span>Arabic</span><span>English</span></div>
       <div className="match-grid">
         <div className="match-column">
           {batchWords.map((word) => (
             <button
               type="button"
-              disabled={advancing || matched.has(word.lexemeId)}
+              disabled={advancing || Boolean(mismatch.size) || matched.has(word.lexemeId)}
               aria-pressed={left?.lexemeId === word.lexemeId}
               key={word.lexemeId}
               className={`match-chip arabic-small ${left?.lexemeId === word.lexemeId ? "selected" : ""} ${matched.has(word.lexemeId) ? "matched" : ""} ${mismatch.has(word.lexemeId) ? "mismatch" : ""}`}
@@ -147,7 +153,7 @@ function MatchingRound({ words, onAttempt, onDone, attemptCount, correctAttempts
           {english.map((word) => (
             <button
               type="button"
-              disabled={advancing || matched.has(word.lexemeId)}
+              disabled={advancing || !left || Boolean(mismatch.size) || matched.has(word.lexemeId)}
               aria-pressed={right?.lexemeId === word.lexemeId}
               key={word.lexemeId}
               className={`match-chip ${right?.lexemeId === word.lexemeId ? "selected" : ""} ${matched.has(word.lexemeId) ? "matched" : ""} ${mismatch.has(word.lexemeId) ? "mismatch" : ""}`}
@@ -162,6 +168,7 @@ function MatchingRound({ words, onAttempt, onDone, attemptCount, correctAttempts
         <div className="progress-track"><span style={{ width: `${((completedBefore + matched.size) / words.length) * 100}%` }} /></div>
         <span>{Math.round(attemptCount ? (correctAttempts / attemptCount) * 100 : 0)}% score</span>
       </div>
+      {advancing ? <button type="button" className="button button-primary button-wide" onClick={continueMatching}>{batchIndex + 1 === batches.length ? "Continue to quiz" : "Next matching round"} <ArrowRight size={18} /></button> : null}
     </div>
   );
 }
@@ -421,17 +428,14 @@ export default function ExerciseSession({
   }
 
   const questionLabel = question.type === "ENGLISH_TO_ARABIC" ? "Choose the Qur'anic Arabic"
-    : question.type === "CONTEXT" ? "What does this word mean in this ayah?"
+    : question.type === "CONTEXT" || quizContextFor(question.word).required ? "What does this word mean in this ayah?"
     : "Choose the best English meaning";
 
   return (
     <div className="exercise-card quiz-card">
       <div className="quiz-status"><span>{question.type.replaceAll("_", " ")}</span><strong>{sessionScore}% score <small>{correctCount} / {questions.length} mastered</small></strong></div>
       <div className="quiz-progress" role="progressbar" aria-label="Lesson mastery progress" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={correctCount}><span style={{ width: `${(correctCount / questions.length) * 100}%` }} /></div>
-      {question.type === "CONTEXT" && question.word.contextArabic ? (
-        <div className="context-box"><span>Ayah {question.word.verseKey}</span><div className="arabic context-arabic" lang="ar" dir="rtl">{question.word.contextArabic}</div></div>
-      ) : null}
-      {question.type !== "CONTEXT" && question.word.contextArabic ? <details className="word-context-disclosure"><summary>Read this word in its ayah</summary><div className="arabic context-arabic" lang="ar" dir="rtl">{question.word.contextArabic}</div></details> : null}
+      <WordQuizContext word={question.word} force={question.type === "CONTEXT"} hideTarget={direction === "ar" && !feedback} />
       <p className="question-label">{questionLabel}</p>
       <div lang={question.type === "ENGLISH_TO_ARABIC" ? "en" : "ar"} dir={question.type === "ENGLISH_TO_ARABIC" ? "ltr" : "rtl"} className={question.type === "ENGLISH_TO_ARABIC" ? "prompt-english" : "prompt-arabic"}>{prompt}</div>
 
@@ -456,7 +460,7 @@ export default function ExerciseSession({
       {feedback ? (
         <div className={`feedback ${feedback.correct ? "feedback-good" : "feedback-bad"}`} role="status" aria-live="polite">
           <span className="feedback-icon" aria-hidden="true">{feedback.correct ? <Check size={22} /> : <X size={22} />}</span>
-          <div><strong>{feedback.correct ? "Correct" : "Not quite"}</strong><span>Correct answer: {feedback.expected}</span><WordPronunciation word={question.word} />{question.word.indonesian ? <span className="helper">Indonesian <span aria-hidden="true">&middot;</span> {question.word.indonesian}</span> : null}<div className="toolbar"><MaterialEditLink kind="WORD" id={question.word.lexemeId} label="Edit general meaning" /><MaterialEditLink kind="OCCURRENCE" id={question.word.occurrenceId} label="Edit meaning in this ayah" /></div></div>
+          <div><strong>{feedback.correct ? "Correct" : "Not quite"}</strong><span>Correct answer: {feedback.expected}</span><WordContextExplanation word={question.word} /><WordPronunciation word={question.word} />{question.word.indonesian ? <span className="helper">Indonesian <span aria-hidden="true">&middot;</span> {question.word.indonesian}</span> : null}<div className="toolbar"><MaterialEditLink kind="WORD" id={question.word.lexemeId} label="Edit general meaning" /><MaterialEditLink kind="OCCURRENCE" id={question.word.occurrenceId} label="Edit meaning in this ayah" /></div></div>
           <button type="button" className="button button-primary feedback-next" disabled={saving} onClick={() => void next()}>{saving ? "Saving progress..." : feedback.correct ? questionQueue.length === 1 ? "Finish" : "Next" : "Practice again later"}{!saving ? <ArrowRight size={18} /> : null}</button>
         </div>
       ) : null}

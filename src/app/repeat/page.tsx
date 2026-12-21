@@ -4,6 +4,7 @@ import { BookMarked, BookOpen, BookOpenCheck, Layers3, Repeat2, Shuffle } from "
 import ExerciseSession from "@/components/ExerciseSession";
 import ReviewSession from "@/components/ReviewSession";
 import { getCourseDistractorWords, getJuzCourseWords, getUnitCourse, lessonSlice, type CourseWord } from "@/lib/course";
+import { wordChoicePool } from "@/lib/contextual-quiz";
 import { prisma } from "@/lib/prisma";
 import { getLearnerId } from "@/lib/session";
 import { JUZ_14 } from "@/lib/juz14";
@@ -173,7 +174,7 @@ export default async function RepeatPage({ searchParams }: { searchParams: Promi
     if (!Number.isInteger(unitNumber) || unitNumber < 1 || unitNumber > 20) notFound();
     const course = await getUnitCourse(unitNumber, learnerId);
     if (!course) notFound();
-    const distractors = course.words.length < 4 ? await getCourseDistractorWords(learnerId, 12) : [];
+    const distractors = course.words.some((word) => wordChoicePool(word, course.words, "en").length < 3) ? await getCourseDistractorWords(learnerId, 40) : [];
     return (
       <main className="shell narrow-shell lesson-shell">
         <section className="unit-heading">
@@ -196,6 +197,8 @@ export default async function RepeatPage({ searchParams }: { searchParams: Promi
     notFound();
   }
 
+  const extraDistractors = words.some((word) => wordChoicePool(word, words, "en").length < 3 || wordChoicePool(word, words, "ar").length < 3)
+    ? await getCourseDistractorWords(learnerId, 40) : [];
   return (
     <main className="shell narrow-shell lesson-shell">
         <section className="unit-heading">
@@ -207,7 +210,7 @@ export default async function RepeatPage({ searchParams }: { searchParams: Promi
         </section>
         <ExerciseSession
           words={words}
-          distractorWords={scope === "lesson" || scope === "checkpoint" ? undefined : words}
+          distractorWords={[...words, ...extraDistractors]}
           unitNumber={unitNumber}
           lesson={lessonNumber}
           lessonCount={lessonCount}

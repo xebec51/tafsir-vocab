@@ -396,6 +396,9 @@ a.lesson-picker-card:hover { border-color: #aabbb3; transform: translateY(-1px);
 .context-box { margin: 18px 0; border: 1px solid #d7dfda; border-inline-start: 4px solid var(--primary); border-radius: 6px; padding: 16px 20px; background: #f8faf8; }
 .context-box > span { color: var(--primary); font-size: 10px; font-weight: 850; letter-spacing: .05em; text-transform: uppercase; }
 .context-arabic { direction: rtl; font-size: 31px; line-height: 2.15; text-align: right; }
+.quiz-context-target { background: #d8eae0; color: #075943; border: 1px solid #8bbca8; border-radius: 5px; padding: 1px 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.word-context-explanation { display: grid; gap: 5px; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 13px; line-height: 1.55; }
+.word-context-explanation a { color: var(--primary-strong); text-decoration: underline; text-underline-offset: 3px; font-size: 12px; }
 .settings-panel { border: 1px solid var(--line); border-radius: 12px; padding: clamp(18px, 4vw, 30px); background: var(--surface); box-shadow: var(--shadow-sm); }
 .settings-panel-heading { display: flex; align-items: center; gap: 13px; margin-bottom: 22px; }
 .settings-panel-icon { width: 42px; height: 42px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 9px; background: var(--primary-soft); color: var(--primary); }

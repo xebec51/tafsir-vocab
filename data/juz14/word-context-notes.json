@@ -1,0 +1,350 @@
+{
+  "15:3:7": {
+    "arabic": "يَعْلَمُونَ",
+    "english": "they will know",
+    "alternatives": [
+      "they will come to know",
+      "they are going to know",
+      "they shall know"
+    ],
+    "explanation": "The preceding فَسَوْفَ places the imperfect verb in the future. The plural subject is they."
+  },
+  "15:7:3": {
+    "arabic": "تَأْتِينَا",
+    "english": "you bring us",
+    "alternatives": [
+      "you bring to us",
+      "you bring us the angels",
+      "bring us",
+      "bring to us"
+    ],
+    "explanation": "The construction أتى بـ means to bring something. The suffix نا identifies the recipients; the following word identifies the angels."
+  },
+  "15:7:4": {
+    "arabic": "بِٱلْمَلَـٰٓئِكَةِ",
+    "english": "the angels",
+    "alternatives": [],
+    "explanation": "The prefixed ب is part of the construction أتى بـ (bring). It introduces what is brought, the angels."
+  },
+  "15:35:6": {
+    "arabic": "ٱلدِّينِ",
+    "english": "Judgment",
+    "alternatives": [
+      "Recompense",
+      "Reckoning"
+    ],
+    "explanation": "In يوم الدين, the noun refers to the Day of Judgment or Recompense."
+  },
+  "15:63:3": {
+    "arabic": "جِئْنَـٰكَ",
+    "english": "we have come to you",
+    "alternatives": [
+      "we came to you",
+      "we have brought you"
+    ],
+    "explanation": "The first-person plural verb has the suffix for you. The following بِمَا introduces what they came with."
+  },
+  "15:64:1": {
+    "arabic": "وَأَتَيْنَـٰكَ",
+    "english": "and we have come to you",
+    "alternatives": [
+      "and we came to you",
+      "and we have brought you"
+    ],
+    "explanation": "The suffixes express we and you. The following بِالْحَقِّ identifies the truth they came with."
+  },
+  "15:85:10": {
+    "arabic": "ٱلسَّاعَةَ",
+    "english": "the Hour",
+    "alternatives": [
+      "the Last Hour",
+      "the Hour of Judgment"
+    ],
+    "explanation": "The following statement announces its coming, referring to the Final Hour."
+  },
+  "15:94:1": {
+    "arabic": "فَٱصْدَعْ",
+    "english": "so proclaim",
+    "alternatives": [
+      "so declare openly",
+      "so announce openly"
+    ],
+    "explanation": "صدع بما means to proclaim openly what one is commanded to convey."
+  },
+  "15:94:4": {
+    "arabic": "وَأَعْرِضْ",
+    "english": "and turn away",
+    "alternatives": [
+      "and disregard",
+      "and turn aside"
+    ],
+    "explanation": "أعرض عن means to turn away from someone or something. The following phrase identifies the polytheists."
+  },
+  "15:96:8": {
+    "arabic": "يَعْلَمُونَ",
+    "english": "they will know",
+    "alternatives": [
+      "they will come to know",
+      "they shall know",
+      "they are going to know"
+    ],
+    "explanation": "The preceding فَسَوْفَ makes the imperfect verb future in this warning."
+  },
+  "16:16:4": {
+    "arabic": "يَهْتَدُونَ",
+    "english": "they find their way",
+    "alternatives": [
+      "they guide themselves",
+      "they are guided",
+      "they navigate"
+    ],
+    "explanation": "The preceding landmarks and stars establish the sense of finding one?s way."
+  },
+  "16:23:2": {
+    "arabic": "جَرَمَ",
+    "english": "doubt",
+    "alternatives": [
+      "certainly",
+      "no doubt",
+      "assuredly",
+      "undoubtedly"
+    ],
+    "explanation": "Together لا جرم is an idiomatic expression of certainty or assurance."
+  },
+  "16:34:5": {
+    "arabic": "وَحَاقَ",
+    "english": "and surrounded",
+    "alternatives": [
+      "and encompassed",
+      "and overwhelmed",
+      "and befell"
+    ],
+    "explanation": "حاق بـ describes something overwhelming or befalling someone. بِهِمْ identifies those affected."
+  },
+  "16:34:10": {
+    "arabic": "يَسْتَهْزِءُونَ",
+    "english": "mock",
+    "alternatives": [
+      "ridicule",
+      "make fun of",
+      "scoff at"
+    ],
+    "explanation": "استهزأ بـ means to mock or ridicule something. The pronoun in به points to what was mocked."
+  },
+  "16:37:2": {
+    "arabic": "تَحْرِصْ",
+    "english": "you desire",
+    "alternatives": [
+      "you are eager",
+      "you are keen",
+      "you strive eagerly"
+    ],
+    "explanation": "حرص على means to be eager for something; the object here is their guidance."
+  },
+  "16:52:7": {
+    "arabic": "ٱلدِّينُ",
+    "english": "worship",
+    "alternatives": [
+      "the worship",
+      "religion",
+      "devotion",
+      "obedience"
+    ],
+    "explanation": "The surrounding words describe continual devotion owed to Allah."
+  },
+  "16:61:21": {
+    "arabic": "سَاعَةًۭ ۖ",
+    "english": "an hour",
+    "alternatives": [
+      "a moment",
+      "a brief time"
+    ],
+    "explanation": "Here the noun denotes a period of time by which the appointed term cannot be delayed or advanced."
+  },
+  "16:62:12": {
+    "arabic": "جَرَمَ",
+    "english": "doubt",
+    "alternatives": [
+      "certainly",
+      "no doubt",
+      "assuredly",
+      "undoubtedly"
+    ],
+    "explanation": "Together لا جرم expresses certainty."
+  },
+  "16:68:6": {
+    "arabic": "ٱتَّخِذِى",
+    "english": "take",
+    "alternatives": [
+      "make",
+      "build",
+      "establish"
+    ],
+    "explanation": "اتخذ with houses as its object means to establish or make dwellings, here in mountains and trees."
+  },
+  "16:74:2": {
+    "arabic": "تَضْرِبُوا۟",
+    "english": "put forth",
+    "alternatives": [
+      "set forth",
+      "present",
+      "cite"
+    ],
+    "explanation": "The object الأمثال means examples or comparisons, so ضرب here means to put forward a comparison."
+  },
+  "16:75:1": {
+    "arabic": "۞ ضَرَبَ",
+    "english": "sets forth",
+    "alternatives": [
+      "presents",
+      "gives an example",
+      "sets forth an example"
+    ],
+    "explanation": "ضرب مثلاً means to present an example or parable. Allah is the subject and مثلاً is the object."
+  },
+  "16:76:1": {
+    "arabic": "وَضَرَبَ",
+    "english": "and sets forth",
+    "alternatives": [
+      "and presents",
+      "and gives an example"
+    ],
+    "explanation": "ضرب مثلاً introduces a comparison or parable."
+  },
+  "16:76:18": {
+    "arabic": "يَأْتِ",
+    "english": "he brings",
+    "alternatives": [
+      "brings",
+      "he brings any good",
+      "he comes with"
+    ],
+    "explanation": "أتى بـ means to bring. The preceding لا negates it and بخير identifies what is brought."
+  },
+  "16:79:9": {
+    "arabic": "مَا",
+    "english": "no one",
+    "alternatives": [
+      "none",
+      "nothing"
+    ],
+    "explanation": "The negative ما combines with إلا to restrict the action to Allah alone."
+  },
+  "16:82:2": {
+    "arabic": "تَوَلَّوْا۟",
+    "english": "they turn away",
+    "alternatives": [
+      "they turn aside"
+    ],
+    "explanation": "The conditional إن describes the possibility of people turning away from the message."
+  },
+  "16:89:10": {
+    "arabic": "وَجِئْنَا",
+    "english": "and We will bring",
+    "alternatives": [
+      "and We bring",
+      "and We shall bring",
+      "and We will bring you"
+    ],
+    "explanation": "جاء بـ expresses bringing someone or something. بِكَ identifies the person brought as a witness."
+  },
+  "16:98:4": {
+    "arabic": "فَٱسْتَعِذْ",
+    "english": "so seek refuge",
+    "alternatives": [
+      "seek refuge",
+      "so seek protection"
+    ],
+    "explanation": "استعاذ بالله means to seek refuge in Allah; من identifies the one from whom protection is sought."
+  },
+  "16:99:10": {
+    "arabic": "يَتَوَكَّلُونَ",
+    "english": "they put their trust",
+    "alternatives": [
+      "they rely",
+      "they trust",
+      "they place their trust"
+    ],
+    "explanation": "توكل على expresses reliance upon someone. The preceding على ربهم names their Lord."
+  },
+  "16:100:5": {
+    "arabic": "يَتَوَلَّوْنَهُۥ",
+    "english": "take him as an ally",
+    "alternatives": [
+      "befriend him",
+      "take him as a patron",
+      "take him as a protector"
+    ],
+    "explanation": "The verb has the object pronoun ه. Here the context is allegiance to Satan."
+  },
+  "16:102:3": {
+    "arabic": "رُوحُ",
+    "english": "the Spirit",
+    "alternatives": [
+      "the Holy Spirit"
+    ],
+    "explanation": "Read روح القدس together as the Holy Spirit. The second noun specifies the first."
+  },
+  "16:102:4": {
+    "arabic": "ٱلْقُدُسِ",
+    "english": "of holiness",
+    "alternatives": [
+      "holy",
+      "the Holy Spirit"
+    ],
+    "explanation": "In the construct روح القدس, the second noun specifies the Spirit as holy."
+  },
+  "16:108:3": {
+    "arabic": "طَبَعَ",
+    "english": "has set a seal",
+    "alternatives": [
+      "has sealed",
+      "sealed",
+      "has placed a seal"
+    ],
+    "explanation": "طبع على means to set a seal upon. The objects are hearts, hearing and sight."
+  },
+  "16:109:2": {
+    "arabic": "جَرَمَ",
+    "english": "doubt",
+    "alternatives": [
+      "certainly",
+      "no doubt",
+      "assuredly",
+      "undoubtedly"
+    ],
+    "explanation": "Read لا جرم as a single expression of certainty."
+  },
+  "16:112:1": {
+    "arabic": "وَضَرَبَ",
+    "english": "and sets forth",
+    "alternatives": [
+      "and presents",
+      "and gives an example"
+    ],
+    "explanation": "ضرب مثلاً introduces the example of a secure town."
+  },
+  "16:120:4": {
+    "arabic": "أُمَّةًۭ",
+    "english": "an exemplary leader",
+    "alternatives": [
+      "a leader",
+      "a model",
+      "an example",
+      "a model of virtue",
+      "an exemplar"
+    ],
+    "explanation": "The subject is Ibrahim himself. Here أمة describes a person who embodies exemplary qualities and leads others in goodness.",
+    "indonesian": "seorang teladan"
+  },
+  "16:125:1": {
+    "arabic": "ٱدْعُ",
+    "english": "invite",
+    "alternatives": [
+      "call",
+      "call to",
+      "invite to"
+    ],
+    "explanation": "دعا إلى means to invite or call someone to something. The destination is the way of your Lord."
+  }
+}

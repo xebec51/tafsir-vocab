@@ -5,6 +5,7 @@ import { masteryFromProgress, starsForAccuracy } from "@/lib/mastery";
 import { nextReview } from "@/lib/srs";
 import { maxAccessibleLesson } from "@/lib/course";
 import { gradeFrozenWordAnswer, resolveWordQuizContent } from "@/lib/word-content";
+import { getQuizContext } from "@/lib/contextual-quiz";
 import { freezeLegacyWordSessions } from "@/lib/word-session-freeze";
 
 export type StudyKind = "LESSON" | "CHECKPOINT" | "REPEAT" | "REVIEW" | "ALL" | "WEAK";
@@ -100,9 +101,10 @@ export async function createStudySession(learnerId: string, input: { kind: Study
     if (!occurrence) throw new Error("Question vocabulary is unavailable.");
     const content = resolveWordQuizContent(occurrence, occurrence.lexeme);
     if (!content.english) throw new Error("Question vocabulary is unavailable.");
-    return { lexemeId: word.lexemeId, occurrenceId: word.id, arabic: occurrence.arabic,
+    return { lexemeId: word.lexemeId, occurrenceId: word.id, location: occurrence.location, arabic: occurrence.arabic,
       english: content.english, alternatives: content.alternatives, indonesian: content.indonesian, contextArabic: occurrence.contextArabic,
-      verseKey: occurrence.verseKey, audioUrl: occurrence.audioUrl };
+      verseKey: occurrence.verseKey, audioUrl: occurrence.audioUrl,
+      quizContext: getQuizContext({ location: occurrence.location, arabic: occurrence.arabic, english: content.english }) };
   });
   const plan = displayWords.flatMap((word) => types.map((type) => {
     const content = resolveWordQuizContent(byId.get(word.occurrenceId)!, byId.get(word.occurrenceId)!.lexeme);

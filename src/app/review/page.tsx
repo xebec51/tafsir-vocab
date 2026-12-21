@@ -4,6 +4,7 @@ import ReviewSession from "@/components/ReviewSession";
 import { countLearnedWords, getCourseDistractorWords, getLearnedWords, getReviewWords, getWeakReviewWords } from "@/lib/course";
 import { allReviewSessionPlan } from "@/lib/review-plan";
 import { getLearnerId } from "@/lib/session";
+import { wordChoicePool } from "@/lib/contextual-quiz";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const requestedSession = Number(session ?? "1");
   const activeSession = sessionPlan[Math.min(Math.max(0, Number.isInteger(requestedSession) ? requestedSession - 1 : 0), Math.max(0, sessionPlan.length - 1))];
   const words = mode === "all" ? await getLearnedWords(learnerId, activeSession ? { skip: activeSession.offset, take: activeSession.size } : undefined) : mode === "weak" ? await getWeakReviewWords(learnerId, 30) : await getReviewWords(learnerId, 24);
-  const distractors = words.length > 0 && words.length < 4 ? await getCourseDistractorWords(learnerId, 12) : [];
+  const distractors = words.some((word) => wordChoicePool(word, words, "en").length < 3) ? await getCourseDistractorWords(learnerId, 40) : [];
 
   const nextSessionHref = activeSession && activeSession.number < sessionPlan.length ? `/review?scope=all&session=${activeSession.number + 1}` : undefined;
 
