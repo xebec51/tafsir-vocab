@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { AdminError, requireAdmin } from "@/lib/admin";
+import { AdminError, requireMaterialEditor } from "@/lib/admin";
 import { changeMaterial, materialDetail } from "@/lib/materials";
 import { MaterialKind } from "@/lib/material-validation";
 
@@ -15,14 +15,15 @@ async function target(context: Context) {
 }
 export async function GET(_request: Request, context: Context) {
   try {
-    await requireAdmin();
     const { kind, id } = await target(context);
+    await requireMaterialEditor(kind);
     return NextResponse.json(await materialDetail(kind, id), { headers: { "Cache-Control": "private, no-store" } });
   } catch (cause) { return failure(cause); }
 }
 export async function POST(request: Request, context: Context) {
   try {
-    const user = await requireAdmin();
+    const { kind, id } = await target(context);
+    const user = await requireMaterialEditor(kind);
     const origin = request.headers.get("origin");
     if (origin && origin !== new URL(request.url).origin) throw new AdminError("Cross-origin changes are not allowed.", 403);
     if (request.headers.get("content-type")?.split(";")[0] !== "application/json") throw new AdminError("Use a JSON request.", 415);
@@ -39,7 +40,6 @@ export async function POST(request: Request, context: Context) {
     }
     let body: unknown;
     try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { throw new AdminError("Invalid JSON request."); }
-    const { kind, id } = await target(context);
     return NextResponse.json(await changeMaterial(user.id, kind, id, body), { headers: { "Cache-Control": "private, no-store" } });
   } catch (cause) { return failure(cause); }
 }

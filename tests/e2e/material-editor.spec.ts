@@ -237,6 +237,24 @@ test("admin material drafts, publication, restoration and conflicts preserve liv
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await testInfo.attach("material-library-mobile", { body: await page.screenshot({ path: testInfo.outputPath("material-library-mobile.png") }), contentType: "image/png" });
     });
+    await test.step("a sentence editor can publish directly on the sentence page without broader admin access", async () => {
+      await db.user.update({ where: { id: normalId }, data: { role: "SENTENCE_EDITOR" } });
+      await login(context.request, normalUsername, password, normalId);
+      await page.goto("/sentences/262");
+      const card = page.locator(`[data-segment-id="${segmentId}"]`);
+      await card.getByRole("button", { name: "Edit translation & answers" }).click();
+      await expect(dialog).toBeVisible({ timeout: 30000 });
+      await fillContent(dialog, edited);
+      await dialog.getByRole("button", { name: "Preview publication" }).click();
+      await dialog.getByRole("button", { name: "Confirm publication" }).click();
+      await expect(dialog.getByRole("status").filter({ hasText: "Changes published successfully." })).toBeVisible({ timeout: 30000 });
+      await dialog.getByRole("button", { name: "Close editor" }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(page).toHaveURL(/\/sentences\/262$/);
+      await card.getByText("Show translation & source").click();
+      await expect(card.getByText(edited.english, { exact: true })).toBeVisible();
+      expect((await context.request.get("/api/admin/materials/WORD/1")).status()).toBe(403);
+    });
   } finally {
     // Audit records restrict deletion: remove only this target's revisions first.
     // Shared page 262 and verse 15:1 are read-only fixtures and are never deleted.

@@ -27,6 +27,8 @@
 .sentence-subnav { display: flex; flex-wrap: wrap; gap: 18px; margin-bottom: 24px; }
 .sentence-subnav a, .sentence-back { display: inline-flex; align-items: center; gap: 7px; color: var(--primary); font-size: 13px; font-weight: 750; }
 .sentence-back { margin-bottom: 24px; }
+.sentence-edit-button { border: 1px solid var(--line); border-radius: 7px; background: var(--surface); padding: 8px 12px; margin: 4px 0 12px; cursor: pointer; }
+.sentence-edit-button:hover { border-color: var(--primary); background: var(--primary-soft); }
 .sentence-overview { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 24px; padding: 22px 0; border-block: 1px solid var(--line); }
 .sentence-overview > div:first-child { display: grid; gap: 6px; }
 .sentence-overview strong { font-size: 25px; }

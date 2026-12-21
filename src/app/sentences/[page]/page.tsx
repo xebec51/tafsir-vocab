@@ -20,7 +20,7 @@ export default async function SentencePage({ params }: { params: Promise<{ page:
       const progress = segment.progresses[0];
       const status = sentenceStatus(progress);
       const total = (progress?.correctCount ?? 0) + (progress?.wrongCount ?? 0);
-      return <article className="sentence-group" key={segment.id}><div className="sentence-group-heading"><div><span className="kicker">Ayah {segment.verse.surah}:{segment.verse.ayahNumber}</span><h2>Sentence group {segment.segmentOrder}</h2></div><span className={`sentence-status ${status.toLowerCase().replaceAll(" ", "-")}`}>{segment.curationStatus === "READY" ? status : "Pending curation"}</span></div>
+      return <article className="sentence-group" key={segment.id} data-segment-id={segment.id}><div className="sentence-group-heading"><div><span className="kicker">Ayah {segment.verse.surah}:{segment.verse.ayahNumber}</span><h2>Sentence group {segment.segmentOrder}</h2></div><span className={`sentence-status ${status.toLowerCase().replaceAll(" ", "-")}`}>{segment.curationStatus === "READY" ? status : "Pending curation"}</span></div>
         <p className="arabic sentence-arabic" lang="ar" dir="rtl">{segment.arabicText}</p>
         <MaterialEditLink kind="SENTENCE" id={segment.id} label="Edit translation & answers" />
         {segment.audioVerified && segment.audioUrl ? <div className="sentence-recitation"><PronunciationAudio src={segment.audioUrl} label={`Play Arabic sentence ${segment.verse.surah}:${segment.verse.ayahNumber}`} /><span>Listen to the sentence</span></div> : null}

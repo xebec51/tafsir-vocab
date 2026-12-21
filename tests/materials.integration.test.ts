@@ -200,6 +200,24 @@ test("PostgreSQL material editor preserves live content, history and learner sna
       assert.equal(await prisma.materialDocument.count({ where: { kind: "SENTENCE", targetId: segmentIds[2] } }), 0);
     });
 
+    await suite.test("sentence editors can publish and restore sentences but cannot edit vocabulary", async () => {
+      const id = segmentIds[2];
+      const before = await materialDetail("SENTENCE", id);
+      await prisma.user.update({ where: { id: userId }, data: { role: "SENTENCE_EDITOR" } });
+      try {
+        for (const [kind, target] of [["WORD", String(lexemeIds[0])], ["OCCURRENCE", String(occurrenceIds[0])]] as const) {
+          await assert.rejects(changeMaterial(userId, kind, target, { action: "PUBLISH", version: 0, content: content("Denied") }), status(403));
+        }
+        const published = await changeMaterial(userId, "SENTENCE", id, { action: "PUBLISH", version: before.item.version, content: content("Sentence editor") });
+        assert.equal(published.item.content.english, "Sentence editor meaning");
+        const original = published.revisions.find((revision) => revision.action === "ORIGINAL")!;
+        const restored = await changeMaterial(userId, "SENTENCE", id, { action: "ROLLBACK", version: published.item.version, revisionId: original.id });
+        assert.deepEqual(restored.item.content, before.item.content);
+      } finally {
+        await prisma.user.update({ where: { id: userId }, data: { role: "USER" } });
+      }
+    });
+
     await suite.test("concurrent edits using one version have exactly one winner and one 409", async () => {
       const id = segmentIds[1];
       // Establish the document first so this exercises its row lock and version comparison.

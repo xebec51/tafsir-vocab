@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { freezeLegacyWordSessions } from "@/lib/word-session-freeze";
 import { resolveWordQuizContent, wordContextCorrection } from "@/lib/word-content";
 import { AdminError } from "@/lib/admin";
+import { canEditMaterial } from "@/lib/material-permissions";
 import { MaterialChange, MaterialContent, type MaterialKind, validatePublication } from "@/lib/material-validation";
 
 type DB = Prisma.TransactionClient;
@@ -82,7 +83,7 @@ export async function changeMaterial(editorId: string, kind: MaterialKind, id: s
   const input = parsed.data;
   return prisma.$transaction(async (tx) => {
     const editor = await tx.user.findUnique({ where: { id: editorId }, select: { role: true } });
-    if (editor?.role !== "ADMIN") throw new AdminError("Only administrators can edit material.", 403);
+    if (!canEditMaterial(editor?.role, kind)) throw new AdminError("You do not have permission to edit this material.", 403);
     const target = await readTarget(tx, kind, id);
     await tx.materialDocument.createMany({ data: [{ kind, targetId: id, original: target.content }], skipDuplicates: true });
     const document = await tx.materialDocument.findUniqueOrThrow({ where: { kind_targetId: { kind, targetId: id } } });

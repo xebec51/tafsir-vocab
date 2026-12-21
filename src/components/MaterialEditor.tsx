@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { normalizeTranslation as materialAnswerKey } from "@/lib/sentence-quiz";
 
 type Kind = "SENTENCE" | "WORD" | "OCCURRENCE";
 type Content = { english: string; indonesian: string; alternatives: string[]; explanation: string; source: string; sourceUrl: string };
@@ -66,7 +67,7 @@ export default function MaterialEditor({ initialKind = "SENTENCE", initialId }: 
   </main>;
 }
 
-function EditorDialog({ selected, onClose, onPublished }: { selected: Pick<Item, "kind" | "id">; onClose: () => void; onPublished: () => void }) {
+export function EditorDialog({ selected, onClose, onPublished, activePractice = false }: { selected: Pick<Item, "kind" | "id">; onClose: () => void; onPublished: () => void; activePractice?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [content, setContent] = useState<Content | null>(null);
@@ -118,6 +119,13 @@ function EditorDialog({ selected, onClose, onPublished }: { selected: Pick<Item,
     if (key === "alternatives") setAlternatives(value);
     setContent({ ...content, [key]: key === "alternatives" ? value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean) : value });
   }
+  function keepPublishedTranslation() {
+    if (!detail || !content) return;
+    const published = detail.item.content.english.trim();
+    const key = materialAnswerKey(published);
+    if (!key || [content.english, ...content.alternatives].some((value) => materialAnswerKey(value) === key)) return;
+    change("alternatives", [...content.alternatives, published].join("\n"));
+  }
   async function save(action: "DRAFT" | "PUBLISH" | "ROLLBACK") {
     if (!detail || !content || busy || (action !== "DRAFT" && view !== "preview")) return;
     const target = action === "ROLLBACK" ? restore?.content : content;
@@ -139,12 +147,13 @@ function EditorDialog({ selected, onClose, onPublished }: { selected: Pick<Item,
     } catch (err) { setError(message(err)); } finally { setBusy(false); }
   }
   return <dialog ref={dialog} className="material-dialog" aria-labelledby="material-dialog-title" aria-describedby="material-dialog-description" onCancel={(event) => { event.preventDefault(); close(); }}>
-    <header className="material-dialog-heading"><div><span className="kicker">{detail ? `${detail.item.reference} · Revision v${detail.item.version}` : "Material editor"}</span><h2 id="material-dialog-title">{detail?.item.title ?? "Open material"}</h2><p id="material-dialog-description">Review, save a draft, or publish a new version.</p></div><button type="button" className="material-close" aria-label="Close editor" disabled={busy} onClick={close}>×</button></header>
+    <header className="material-dialog-heading"><div><span className="kicker">{detail ? `${detail.item.reference} · Revision v${detail.item.version}` : "Material editor"}</span><h2 id="material-dialog-title">{detail?.item.title ?? "Open material"}</h2><p id="material-dialog-description">{activePractice ? "Published changes apply to all learners in new practice sessions. The current session keeps its saved answer key." : "Review, save a draft, or publish a new version for all learners."}</p></div><button type="button" className="material-close" aria-label="Close editor" disabled={busy} onClick={close}>×</button></header>
     <div className="material-dialog-body" aria-busy={busy || loading}>
       {error ? <div className="material-error" role="alert">{error}{!detail && !loading ? <button className="button button-secondary" onClick={() => setRetry((value) => value + 1)}>Try again</button> : null}</div> : null}
       {notice ? <p className="material-success" role="status">{notice}</p> : null}
       {loading ? <p role="status">Loading material and revisions…</p> : detail && content && proposed ? <>
         <section className="material-arabic-panel" aria-label="Original Arabic, read only"><span className="section-label">Original Arabic · read only</span><p lang="ar" dir="rtl">{detail.item.arabic}</p></section>
+        {detail.item.kind === "SENTENCE" && view === "edit" && detail.item.content.english && ![content.english, ...content.alternatives].some((value) => materialAnswerKey(value) === materialAnswerKey(detail.item.content.english)) ? <button type="button" className="button button-secondary" disabled={busy} onClick={keepPublishedTranslation}>Keep previous translation as an accepted alternative</button> : null}
         {detail.item.kind === "WORD" && detail.item.affectedCount > 1 ? <p className="material-warning" role="note">Shared word: publishing or restoring this material affects {detail.item.affectedCount} occurrences. Review the translation in context before continuing.</p> : null}
         <nav className="material-editor-nav" aria-label="Editor views">{(["edit", "preview", "history"] as const).map((tab) => <button type="button" key={tab} aria-current={view === tab ? "page" : undefined} disabled={busy} onClick={() => { setView(tab); if (tab !== "preview") setRestore(null); }}>{tab === "edit" ? "Edit content" : tab === "preview" ? "Publication preview" : `History (${detail.revisions.length})`}</button>)}</nav>
         {view === "edit" ? <div className="material-form-grid">{fields.map(({ key, label }) => <label key={key} className={key === "explanation" || key === "alternatives" ? "material-field-wide" : ""}>{label}{key === "sourceUrl" ? <input aria-label={label} type="url" value={content.sourceUrl} disabled={busy} aria-invalid={urlInvalid} aria-describedby="material-source-help" onChange={(event) => change(key, event.target.value)} placeholder="https://" /> : <textarea aria-label={label} rows={key === "explanation" ? 5 : 3} value={key === "alternatives" ? alternatives : content[key]} disabled={busy} onChange={(event) => change(key, event.target.value)} />}{key === "alternatives" ? <small>One accepted alternative per line.</small> : null}{key === "sourceUrl" ? <small id="material-source-help">Required for publication. Use a complete HTTPS URL.{urlInvalid ? " This URL is invalid." : ""}</small> : null}</label>)}</div> : view === "preview" ? <section aria-label="Publication review"><div className="material-review-heading"><h3>{restore ? `Restore revision v${restore.version}` : "Review your changes"}</h3><p>{restore ? "Confirming will publish this earlier content as a new version." : "Compare the published material with the version learners will see."}</p></div><div className="material-comparison"><div><h4>Before · published</h4><ContentPreview content={detail.item.content} /></div><div><h4>After · {restore ? "restored revision" : "proposed publication"}</h4><ContentPreview content={proposed} /></div></div><div className="material-sample"><span className="section-label">Learner preview · {detail.item.reference}</span><p className="material-sample-arabic" lang="ar" dir="rtl">{detail.item.arabic}</p><p>{proposed.english || "No English translation"}</p></div>{urlInvalid ? <p className="material-error" role="alert">The source URL must use HTTPS. Update the content before publishing.</p> : null}</section> : <section className="material-history" aria-label="Revision history"><p className="helper">Restoring creates a new published version. You will review it first.</p>{detail.revisions.length ? <ol>{detail.revisions.map((revision) => <li key={revision.id}><div><strong>Version {revision.version} <span className="material-badge">{revision.action}</span></strong><p>{revision.editor} · <time dateTime={revision.createdAt}>{new Date(revision.createdAt).toLocaleString()}</time></p><p>{revision.content.english || "No English translation"}</p></div><button type="button" className="button button-secondary" disabled={busy || revision.action === "DRAFT"} onClick={() => { if (dirty && !window.confirm("Restoring this revision will replace your unsaved edits if you confirm publication. Continue to preview?")) return; setRestore(revision); setView("preview"); }}>Review restore</button></li>)}</ol> : <p>No revisions yet.</p>}</section>}

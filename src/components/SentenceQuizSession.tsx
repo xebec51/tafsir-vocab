@@ -78,6 +78,7 @@ export default function SentenceQuizSession({ initial }: { initial: Session }) {
   return <div className="exercise-card sentence-quiz">
     <div className="quiz-status"><span>{MODE_LABELS[session.mode]}</span><strong>{accuracy}% score <small>{answered} / {session.total} mastered</small></strong></div><div className="quiz-progress" role="progressbar" aria-label="Sentence mastery" aria-valuemin={0} aria-valuemax={session.total} aria-valuenow={answered}><span style={{ width: `${answered / session.total * 100}%` }} /></div>
     <div className="sentence-question-reference"><span className="verse-tag">Ayah {question.reference}</span><Link href={`/sentences/${question.page}`}>Mushaf page {question.page}</Link></div>
+    <MaterialEditLink key={question.segmentId} kind="SENTENCE" id={question.segmentId} label="Edit translation & answers" />
     {matching && feedback ? <p className="arabic sentence-arabic sentence-prompt" lang="ar" dir="rtl">{question.arabic}</p> : matching ? <>
       <p className="question-label">Match each Arabic sentence with its English translation.</p>
       {audioQuestion?.audioUrl ? <div className="sentence-recitation"><PronunciationAudio key={audioQuestion.key} src={audioQuestion.audioUrl} label={`Play Arabic sentence ${audioQuestion.reference}`} /><span>Ayah {audioQuestion.reference}</span></div> : null}
@@ -103,7 +104,6 @@ export default function SentenceQuizSession({ initial }: { initial: Session }) {
           {feedback.question.audioUrl ? <div><PronunciationAudio src={feedback.question.audioUrl} label={`Replay Arabic sentence ${feedback.question.reference}`} /><span>Arabic</span></div> : null}
           <div><EnglishPronunciation text={feedback.english} /><span>English</span></div>
         </div>
-        <MaterialEditLink kind="SENTENCE" id={feedback.question.segmentId} label="Edit translation & answers" />
       </div>
       <button type="button" className="button button-primary feedback-next" disabled={busy} onClick={() => void next()}>{busy ? "Saving..." : session.queue.length ? "Next" : "Finish"}<ArrowRight size={17} /></button>
     </div> : null}
