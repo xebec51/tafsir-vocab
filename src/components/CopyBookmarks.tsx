@@ -19,9 +19,12 @@ function cell(value?: string | null) {
 export default function CopyBookmarks({ rows, page }: { rows: ExportRow[]; page?: number }) {
   const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
   const label = page ? "Copy page " + page : "Copy all pages";
-  const text = ["Page\tAyah\tArabic\tEnglish\tIndonesia", ...rows.map(row =>
-    [String(row.page), row.verse, row.arabic, row.english, row.indonesian].map(cell).join("\t")
-  )].join("\n");
+  const header = page ? "Arabic\tEnglish\tIndonesia" : "Page\tAyah\tArabic\tEnglish\tIndonesia";
+  const text = [header, ...rows.map(row => {
+    const languages = [row.arabic, row.english, row.indonesian];
+    const columns = page ? languages : [String(row.page), row.verse, ...languages];
+    return columns.map(cell).join("\t");
+  })].join("\n");
 
   useEffect(() => {
     setState("idle");
