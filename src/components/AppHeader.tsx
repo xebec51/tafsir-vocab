@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useAccount } from "@/components/AccountProvider";
+import ThemeToggle from "@/components/ThemeToggle";
 import { BookOpenText, FileText, Home, Languages, LogIn, LogOut, RotateCcw, Settings, UserRound } from "lucide-react";
 import { PROGRESS_UPDATED_EVENT } from "@/lib/progress-client";
 
@@ -70,6 +71,7 @@ export default function AppHeader() {
           ) : (
             <Link className="sign-in-link" href="/auth"><LogIn size={17} /><span>Sign in</span></Link>
           )}
+          <ThemeToggle />
           <Link className={`icon-button settings-link ${pathname.startsWith("/settings") ? "active" : ""}`} href="/settings" aria-label="Settings" title="Settings"><Settings size={19} /></Link>
         </div>
       </div>

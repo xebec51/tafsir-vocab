@@ -13,6 +13,7 @@ import { nextWeakReviewProgress, shouldApplySessionSchedule } from "../src/lib/s
 import { alignedWordAudio } from "../src/lib/audio";
 import { sentenceMatchingOptions, sentenceSessionProgress } from "../src/lib/sentence-quiz";
 import { dailyStreakSummary, studyDateKey } from "../src/lib/daily-streak";
+import { parseThemePreference, resolveTheme } from "../src/lib/theme";
 
 test("daily streak uses UTC+8 midnight, deduplicates activity, and expires after a missed day", () => {
   const beforeMidnight = new Date("2026-12-21T15:59:59Z");
@@ -184,4 +185,14 @@ test("a weak word needs three consecutive weak-focus recalls after a mistake", (
   state = nextWeakReviewProgress(state, true, true);
   state = nextWeakReviewProgress(state, true, true);
   assert.deepEqual(state, { required: 3, passed: 3 });
+});
+
+test("theme preference overrides the device setting and falls back to it when invalid", () => {
+  assert.equal(parseThemePreference("dark"), "dark");
+  assert.equal(parseThemePreference(null), "system");
+  assert.equal(parseThemePreference("sepia"), "system");
+  assert.equal(resolveTheme("system", true), "dark");
+  assert.equal(resolveTheme("system", false), "light");
+  assert.equal(resolveTheme("light", true), "light");
+  assert.equal(resolveTheme("dark", false), "dark");
 });
