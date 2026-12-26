@@ -1,5 +1,7 @@
 "use client";
 
+import WordBookmark from "@/components/WordBookmark";
+
 import Link from "next/link";
 import { WordContextExplanation } from "@/components/WordQuizContext";
 import { BookOpenText, Check, ClipboardCheck, RotateCcw } from "lucide-react";
@@ -56,6 +58,7 @@ export default function TafsirPractice() {
         <span><ClipboardCheck size={17} /> Competition drill</span>
         <strong>Prompt {(index % words.length) + 1} of {words.length}</strong>
       </div>
+      <WordBookmark key={word.occurrenceId} id={word.occurrenceId} />
       <div className="context-box tafsir-context"><span>Ayah {word.verseKey}</span><div className="arabic context-arabic" lang="ar" dir="rtl">{word.contextArabic}</div></div>
       <div className="tafsir-prompt">
         <span className="section-label">Your task</span>

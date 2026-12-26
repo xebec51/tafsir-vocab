@@ -92,6 +92,7 @@ model WordOccurrence {
   page     Page      @relation(fields: [pageId], references: [id], onDelete: Cascade)
   lexeme   Lexeme    @relation(fields: [lexemeId], references: [id], onDelete: Cascade)
   attempts Attempt[]
+  bookmarks WordBookmark[]
   sentenceWords SentenceSegmentWord[]
 
   @@index([pageId])
@@ -124,8 +125,20 @@ model Learner {
   sentenceProgress SentenceProgress[]
   sentenceSessions SentenceQuizSession[]
   sentenceAttempts SentenceQuizAttempt[]
+  bookmarks        WordBookmark[]
   studyDays        DailyStudy[]
   user             User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model WordBookmark {
+  learnerId    String
+  occurrenceId Int
+  createdAt    DateTime @default(now())
+  learner      Learner @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  occurrence   WordOccurrence @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
+
+  @@id([learnerId, occurrenceId])
+  @@index([occurrenceId])
 }
 
 model DailyStudy {

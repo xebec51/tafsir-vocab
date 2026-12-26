@@ -1,5 +1,7 @@
 "use client";
 
+import WordBookmark from "@/components/WordBookmark";
+
 import Link from "next/link";
 import MaterialEditLink from "@/components/MaterialEditLink";
 import { useRouter } from "next/navigation";
@@ -132,6 +134,7 @@ function MatchingRound({ words, onAttempt, onDone, attemptCount, correctAttempts
         {left && !right ? <>Arabic selected: <span lang="ar" dir="rtl">{left.arabic}</span>. Now choose its English meaning.</> : left && right ? "Checking your pair..." : "Select an Arabic word first."}
       </div>
       {(left ?? explained) && quizContextFor((left ?? explained)!).required ? <WordQuizContext word={(left ?? explained)!} /> : null}
+      {left || explained ? <WordBookmark key={(left ?? explained)!.occurrenceId} id={(left ?? explained)!.occurrenceId} /> : null}
       {explained ? <WordContextExplanation word={explained} /> : null}
       <div className="match-headings" aria-hidden="true"><span>Arabic</span><span>English</span></div>
       <div className="match-grid">
@@ -270,7 +273,7 @@ export default function ExerciseSession({
         <div className="learn-grid">
           {words.map((word) => (
             <article className="vocab-card" key={word.lexemeId}>
-              <span className="verse-tag">Ayah {word.verseKey}</span>
+              <div className="bookmark-row"><span className="verse-tag">Ayah {word.verseKey}</span><WordBookmark id={word.occurrenceId} /></div>
               <div className="arabic-word" lang="ar" dir="rtl">{word.arabic}</div>
               <div className="meaning-row">
                 <strong className="meaning">{word.english}</strong>
@@ -435,6 +438,7 @@ export default function ExerciseSession({
     <div className="exercise-card quiz-card">
       <div className="quiz-status"><span>{question.type.replaceAll("_", " ")}</span><strong>{sessionScore}% score <small>{correctCount} / {questions.length} mastered</small></strong></div>
       <div className="quiz-progress" role="progressbar" aria-label="Lesson mastery progress" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={correctCount}><span style={{ width: `${(correctCount / questions.length) * 100}%` }} /></div>
+      <div className="bookmark-row"><span className="verse-tag">Ayah {question.word.verseKey}</span><WordBookmark key={question.word.occurrenceId} id={question.word.occurrenceId} /></div>
       <WordQuizContext word={question.word} force={question.type === "CONTEXT"} hideTarget={direction === "ar" && !feedback} />
       <p className="question-label">{questionLabel}</p>
       <div lang={question.type === "ENGLISH_TO_ARABIC" ? "en" : "ar"} dir={question.type === "ENGLISH_TO_ARABIC" ? "ltr" : "rtl"} className={question.type === "ENGLISH_TO_ARABIC" ? "prompt-english" : "prompt-arabic"}>{prompt}</div>

@@ -1,5 +1,7 @@
 "use client";
 
+import WordBookmark from "@/components/WordBookmark";
+
 import Link from "next/link";
 import MaterialEditLink from "@/components/MaterialEditLink";
 import { useRouter } from "next/navigation";
@@ -18,13 +20,15 @@ export default function ReviewSession({
   distractors,
   mode,
   nextSessionHref,
+  onNextRound,
   sessionNumber,
   sessionTotal
 }: {
   words: CourseWord[];
   distractors: CourseWord[];
-  mode: "due" | "all" | "weak" | "page";
+  mode: "saved" | "due" | "all" | "weak" | "page";
   nextSessionHref?: string;
+  onNextRound?: () => void;
   sessionNumber?: number;
   sessionTotal?: number;
 }) {
@@ -77,10 +81,13 @@ export default function ReviewSession({
   }, [initialWords, mode, startRetry]);
 
   useEffect(() => {
-    if (queue.length || !nextSessionHref) return;
-    const timer = window.setTimeout(() => router.replace(nextSessionHref), 700);
+    if (queue.length || (!nextSessionHref && !onNextRound)) return;
+    const timer = window.setTimeout(() => {
+      if (onNextRound) onNextRound();
+      else if (nextSessionHref) router.replace(nextSessionHref);
+    }, 700);
     return () => window.clearTimeout(timer);
-  }, [nextSessionHref, queue.length, router]);
+  }, [nextSessionHref, onNextRound, queue.length, router]);
 
   const word = queue[0];
   const options = useMemo(() => {
@@ -145,17 +152,17 @@ export default function ReviewSession({
     }
   }
 
-  if (!queue.length && nextSessionHref) return <div className="result-card"><div className="result-icon"><Check size={34} /></div><div className="kicker">Session {sessionNumber} complete</div><h2>{sessionScore}% session score</h2><p>{correctAttempts} correct answers in {attemptCount} attempts. Preparing session {(sessionNumber ?? 0) + 1} of {sessionTotal}.</p><div className="loading-state"><span className="loading-spinner" /> Opening the next session...</div></div>;
+  if (!queue.length && (nextSessionHref || onNextRound)) return <div className="result-card"><div className="result-icon"><Check size={34} /></div><div className="kicker">Session {sessionNumber} complete</div><h2>{sessionScore}% session score</h2><p>{correctAttempts} correct answers in {attemptCount} attempts. Preparing session {(sessionNumber ?? 0) + 1} of {sessionTotal}.</p><div className="loading-state"><span className="loading-spinner" /> Opening the next session...</div></div>;
 
-  if (!queue.length) return <div className="result-card"><div className="result-icon"><Check size={34} /></div><div className="kicker">{mode === "weak" ? "Remedial round complete" : mode === "all" ? "Full review mastered" : mode === "page" ? "Page review mastered" : "Review mastered"}</div><h2>{sessionScore}% session score</h2><p>{correctAttempts} correct answers in {attemptCount} attempts. {mode === "weak" ? "Correct recall advanced each word one step toward its 3/3 weak-word target." : mode === "all" ? "Every learned word was answered correctly before this session closed." : mode === "page" ? "Every vocabulary word on this Mushaf page was recalled correctly." : "Every scheduled word was recalled correctly and its SRS interval has been updated."}</p><div className="toolbar centered"><Link className="button button-primary" href={mode === "all" ? "/review?scope=all" : mode === "weak" ? "/weak-words" : mode === "page" ? "/repeat" : "/"}>{mode === "all" ? "Review them again" : mode === "weak" ? "View weak words" : mode === "page" ? "Choose another page" : "Back to dashboard"}</Link>{mode === "all" ? <Link className="button button-secondary" href="/">Dashboard</Link> : null}</div></div>;
+  if (!queue.length) return <div className="result-card"><div className="result-icon"><Check size={34} /></div><div className="kicker">{mode === "weak" ? "Remedial round complete" : mode === "all" ? "Full review mastered" : mode === "page" ? "Page review mastered" : "Review mastered"}</div><h2>{sessionScore}% session score</h2><p>{correctAttempts} correct answers in {attemptCount} attempts. {mode === "weak" ? "Correct recall advanced each word one step toward its 3/3 weak-word target." : mode === "all" ? "Every learned word was answered correctly before this session closed." : mode === "saved" ? "Every bookmarked word in this round was recalled correctly." : mode === "page" ? "Every vocabulary word on this Mushaf page was recalled correctly." : "Every scheduled word was recalled correctly and its SRS interval has been updated."}</p><div className="toolbar centered"><Link className="button button-primary" href={mode === "saved" ? "/review?scope=saved" : mode === "all" ? "/review?scope=all" : mode === "weak" ? "/review?scope=weak-list" : mode === "page" ? "/repeat" : "/"}>{mode === "saved" ? "View bookmarks" : mode === "all" ? "Review them again" : mode === "weak" ? "View weak words" : mode === "page" ? "Choose another page" : "Back to dashboard"}</Link>{mode === "all" ? <Link className="button button-secondary" href="/">Dashboard</Link> : null}</div></div>;
 
   return (
     <div className="exercise-card review-card">
-      <div className="quiz-status"><span><RotateCcw size={15} /> {mode === "weak" ? "Weak-word remediation" : mode === "all" ? `All learned words${sessionNumber ? ` · Session ${sessionNumber}/${sessionTotal}` : ""}` : mode === "page" ? "Mushaf page review" : "Spaced review"}</span><strong>{sessionScore}% score <small>{score} / {words.length} mastered</small></strong></div>
+      <div className="quiz-status"><span><RotateCcw size={15} /> {mode === "weak" ? "Weak-word remediation" : mode === "all" ? `All learned words${sessionNumber ? ` · Session ${sessionNumber}/${sessionTotal}` : ""}` : mode === "saved" ? "Bookmarks" : mode === "page" ? "Mushaf page review" : "Spaced review"}</span><strong>{sessionScore}% score <small>{score} / {words.length} mastered</small></strong></div>
       <div className="quiz-progress" role="progressbar" aria-label="Review mastery progress" aria-valuemin={0} aria-valuemax={words.length} aria-valuenow={score}><span style={{ width: `${(score / words.length) * 100}%` }} /></div>
       <p className="question-label">{quizContextFor(word).required ? "What does this word mean in this ayah?" : "Choose the English meaning for this Qur'anic word."}</p>
       <div className="prompt-arabic" lang="ar" dir="rtl">{word.arabic}</div>
-      <div className="prompt-meta"><span className="verse-tag">Ayah {word.verseKey}</span><span>{queue.length} to master</span></div>
+      <div className="prompt-meta"><span className="verse-tag">Ayah {word.verseKey}</span><WordBookmark key={word.occurrenceId} id={word.occurrenceId} /><span>{queue.length} to master</span></div>
       <WordQuizContext word={word} />
       {feedback === null ? <div className="quiz-word-pronunciation"><WordPronunciation key={word.location} word={word} language="ar" /></div> : null}
       <div className="choice-grid review-choice-grid">

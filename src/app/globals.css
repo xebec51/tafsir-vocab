@@ -488,7 +488,7 @@ a.lesson-picker-card:hover { border-color: #aabbb3; transform: translateY(-1px);
 .loading-spinner { width: 20px; height: 20px; border: 2px solid var(--line); border-top-color: var(--primary); border-radius: 50%; animation: spin .75s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.review-tabs { width: min(100%, 600px); margin: 0 auto 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; border-radius: 8px; padding: 3px; background: #e3e9e5; }
+.review-tabs { width: min(100%, 600px); margin: 0 auto 18px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; border-radius: 8px; padding: 3px; background: #e3e9e5; }
 .review-tabs a { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 6px; color: var(--muted); font-size: 12px; font-weight: 800; }
 .review-tabs a:hover { color: var(--ink); }
 .review-tabs a.active { background: var(--surface); color: var(--primary-strong); box-shadow: var(--shadow-sm); }
@@ -688,7 +688,7 @@ a.lesson-picker-card:hover { border-color: #aabbb3; transform: translateY(-1px);
 @media (max-width: 960px) {
   .primary-nav { display: none; }
   body { padding-bottom: 72px; }
-  .mobile-nav { position: fixed; z-index: 60; right: 0; bottom: 0; left: 0; height: 68px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid var(--line); padding: 5px max(8px, env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); background: rgba(255, 255, 255, .97); }
+  .mobile-nav { position: fixed; z-index: 60; right: 0; bottom: 0; left: 0; height: 68px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--line); padding: 5px max(8px, env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); background: rgba(255, 255, 255, .97); }
   .mobile-nav-item { display: grid; place-items: center; align-content: center; gap: 3px; color: var(--muted); font-size: 9px; font-weight: 750; }
   .mobile-nav-item.active { color: var(--primary); }
   .overview-grid { grid-template-columns: 1fr; }
@@ -993,3 +993,15 @@ a.lesson-picker-card:hover { border-color: #aabbb3; transform: translateY(-1px);
 .explanation-citations { border-top: 1px solid var(--line); padding-top: 8px; }
 .explanation-citations summary { cursor: pointer; color: var(--primary-strong); font-size: 12px; font-weight: 700; }
 .explanation-citations p { margin-top: 8px; font-size: 12px; overflow-wrap: anywhere; }
+
+.bookmark-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.word-bookmark { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--primary-strong); font-size: 12px; font-weight: 700; }
+.word-bookmark[aria-pressed=true] { background: var(--primary-soft); border-color: var(--primary); }
+.word-bookmark:disabled { opacity: .65; }
+.bookmark-list { display: grid; gap: 16px; margin-top: 16px; }
+.bookmark-list .ayah-word-grid { align-items: start; }
+.bookmark-list .ayah-word-chip { min-width: 0; }
+.prompt-meta:has(.word-bookmark) { flex-wrap: wrap; gap: 6px; }
+@media (max-width: 500px) {
+  .review-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

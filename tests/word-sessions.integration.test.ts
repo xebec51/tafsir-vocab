@@ -22,6 +22,26 @@ test("Word sessions freeze server keys, public prompts, and legacy plans", async
       arabic: "كِتَابٌ", normalizedArabic: "كتاب", sourceEnglish: "source book",
       curatedEnglish: "the scripture", curatedAlternatives: ["a revelation"], curatedIndonesian: "kitab" } });
     const session = await createStudySession(learnerId, { kind: "REPEAT", wordIds: [lexeme.id], occurrenceIds: [occurrence.id] });
+    const guest = randomUUID();
+    await prisma.learner.create({ data: { id: guest } });
+    const bookmark = { learnerId: guest, occurrenceId: occurrence.id };
+    await prisma.wordBookmark.createMany({ data: [bookmark, bookmark], skipDuplicates: true });
+    assert.equal(await prisma.wordBookmark.count({ where: bookmark }), 1);
+    const other = { ...bookmark, learnerId: randomUUID() };
+    assert.equal((await prisma.wordBookmark.deleteMany({ where: other })).count, 0);
+    assert.equal(await prisma.wordBookmark.count({ where: other }), 0);
+    const accountId = randomUUID();
+    try {
+      await prisma.user.create({ data: { id: accountId, passwordHash: "unused" } });
+      const account = await mergeAnonymousProgress(accountId, guest, "Bookmark test");
+      const moved = { learnerId: account.id, occurrenceId: occurrence.id };
+      assert.equal(await prisma.wordBookmark.count({ where: moved }), 1);
+      await prisma.wordBookmark.deleteMany({ where: moved });
+      assert.equal(await prisma.wordBookmark.count({ where: moved }), 0);
+    } finally {
+      await prisma.learner.deleteMany({ where: { OR: [{ userId: accountId }, { id: guest }] } });
+      await prisma.user.deleteMany({ where: { id: accountId } });
+    }
     assert.equal(session.words[0].english, "the scripture");
     for (const question of session.questions) {
       assert.equal("expected" in question, false);

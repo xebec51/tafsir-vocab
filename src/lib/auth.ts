@@ -148,6 +148,11 @@ export async function mergeAnonymousProgress(userId: string, anonymousLearnerId:
     await tx.attempt.updateMany({ where: { learnerId: source.id }, data: { learnerId: target.id } });
     await mergeSentenceProgress(tx, source.id, target.id);
     await tx.$executeRaw`
+      INSERT INTO "WordBookmark" ("learnerId", "occurrenceId", "createdAt")
+      SELECT ${target.id}, "occurrenceId", "createdAt" FROM "WordBookmark"
+      WHERE "learnerId" = ${source.id} ON CONFLICT DO NOTHING
+    `;
+    await tx.$executeRaw`
       INSERT INTO "DailyStudy" ("learnerId", "studyDate")
       SELECT ${target.id}, "studyDate" FROM "DailyStudy" WHERE "learnerId" = ${source.id}
       ON CONFLICT DO NOTHING

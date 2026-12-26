@@ -90,7 +90,7 @@ export default function Dashboard({ data }: { data: DashboardData | null }) {
               <div><strong>Repeat rounds</strong><span>Lesson, page, or full Juz 14 loops</span></div>
               <ChevronRight size={19} />
             </Link>
-            <Link className="priority-item" href="/weak-words">
+            <Link className="priority-item" href="/review?scope=weak-list">
               <span className="priority-icon weak"><Target size={22} /></span>
               <div><strong>Weak words</strong><span>Prioritize {data?.weak ?? 0} difficult words</span></div>
               <ChevronRight size={19} />

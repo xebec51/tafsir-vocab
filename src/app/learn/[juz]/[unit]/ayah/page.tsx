@@ -1,3 +1,4 @@
+import WordBookmark from "@/components/WordBookmark";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { BookOpenText, FileText, Layers3, Repeat2 } from "lucide-react";
@@ -83,6 +84,7 @@ export default async function LessonAyahPage({ params, searchParams }: { params:
                     <span className="arabic-small" lang="ar" dir="rtl">{word.arabic}</span>
                     <strong>{word.english}</strong>
                     {word.indonesian ? <span>{word.indonesian}</span> : null}
+                    <WordBookmark id={word.occurrenceId} />
                     <WordContextExplanation word={word} />
                   </div>
                 ))}

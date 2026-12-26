@@ -1,5 +1,7 @@
 "use client";
 
+import WordBookmark from "@/components/WordBookmark";
+
 import Link from "next/link";
 import WordExplanation from "@/components/WordExplanation";
 import { ArrowRight, CheckCircle2, Target } from "lucide-react";
@@ -46,6 +48,7 @@ export default function WeakWords() {
               <div className="weak-word-main">
                 <div className="arabic-word compact" lang="ar" dir="rtl">{word.arabic}</div>
                 <strong>{word.english}</strong>
+                {word.occurrenceId ? <WordBookmark id={word.occurrenceId} /> : null}
                 <div className="word-meta">
                   {word.verseKey ? <span>Ayah {word.verseKey}</span> : null}
                   {word.root ? <span>Root <span aria-hidden="true">&middot;</span> {word.root}</span> : null}
