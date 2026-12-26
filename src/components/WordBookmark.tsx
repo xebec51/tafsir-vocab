@@ -71,6 +71,6 @@ export default function WordBookmark({ id, refresh = false }: { id: number; refr
     disabled={pending || (!ids && !failed)} onClick={toggle}
     title={saved ? "Remove bookmark" : "Save to Review bookmarks"}>
     {saved ? <BookmarkCheck size={17} /> : <Bookmark size={17} />}
-    {failed || error ? "Retry bookmark" : pending ? "Saving?" : saved ? "Saved" : "Bookmark"}
+    {failed || error ? "Retry bookmark" : pending ? "Saving…" : saved ? "Saved" : "Bookmark"}
   </button>;
 }

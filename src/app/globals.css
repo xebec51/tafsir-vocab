@@ -1001,6 +1001,17 @@ a.lesson-picker-card:hover { border-color: #aabbb3; transform: translateY(-1px);
 .bookmark-list { display: grid; gap: 16px; margin-top: 16px; }
 .bookmark-list .ayah-word-grid { align-items: start; }
 .bookmark-list .ayah-word-chip { min-width: 0; }
+.page-review-status strong { margin-left: auto; }
+.bookmark-heading { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.bookmark-heading h1, .bookmark-heading h2 { margin: 0; }
+.bookmark-heading:has(h1) { margin-bottom: 24px; }
+.bookmark-manual { flex-basis: 100%; min-width: 0; font-size: 13px; }
+.bookmark-manual textarea { display: block; width: 100%; margin-top: 6px; padding: 10px; font-size: 16px; }
+@media (max-width: 620px) {
+  .page-review-status { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; }
+  .page-review-status .word-bookmark { grid-column: 2; grid-row: 1 / 3; }
+  .page-review-status strong { margin-left: 0; justify-content: flex-start; flex-wrap: wrap; }
+}
 .prompt-meta:has(.word-bookmark) { flex-wrap: wrap; gap: 6px; }
 @media (max-width: 500px) {
   .review-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -4,6 +4,7 @@ import { getLearnerId } from "@/lib/session";
 import { getCourseDistractorWords, type CourseWord } from "@/lib/course";
 import { resolveWordQuizContent } from "@/lib/word-content";
 import BookmarkPractice from "./BookmarkPractice";
+import CopyBookmarks from "./CopyBookmarks";
 import WordBookmark from "./WordBookmark";
 import WordExplanation from "./WordExplanation";
 
@@ -47,8 +48,15 @@ export default async function SavedWords({ page, round }: { page: number; round:
     <BookmarkPractice key={href} rounds={rounds} distractors={await getCourseDistractorWords(learnerId, 40)} />
   </>;
 
+  const exportRows = rows.map(({ occurrence }) => {
+    const { english, indonesian } = resolveWordQuizContent(occurrence, occurrence.lexeme);
+    return { page: occurrence.page.mushafPage, verse: occurrence.verseKey, arabic: occurrence.arabic, english, indonesian };
+  });
   return <>
-    <h1>Bookmarks</h1>
+    <div className="bookmark-heading">
+      <h1>Bookmarks</h1>
+      {exportRows.length > 0 && <CopyBookmarks rows={exportRows} />}
+    </div>
     {!pages.length ? <div className="empty-state"><h2>No bookmarks yet</h2>
       <p>Tap Bookmark during a vocabulary quiz to save a word with its ayah.</p>
       <Link href="/" className="button button-primary">Start learning</Link></div> : <>
@@ -61,11 +69,15 @@ export default async function SavedWords({ page, round }: { page: number; round:
         Review bookmarks ({visible.reduce((count, index) => count + groups.get(index)!.length, 0)})
       </Link>
       <div className="bookmark-list">{visible.map(index => <section key={index} className="ayah-card">
-        <h2>Page {index}</h2>
+        <div className="bookmark-heading">
+          <h2>Page {index}</h2>
+          <CopyBookmarks page={index} rows={exportRows.filter(row => row.page === index)} />
+        </div>
         <div className="ayah-word-grid">{groups.get(index)!.map(word => <article className="ayah-word-chip" key={word.occurrenceId}>
           <div className="bookmark-row"><span className="verse-tag">Ayah {word.verseKey}</span><WordBookmark id={word.occurrenceId} refresh /></div>
           <span className="arabic-small" lang="ar" dir="rtl">{word.arabic}</span>
           <strong>{word.english}</strong>
+          <span>{word.indonesian || "—"}</span>
           <WordExplanation occurrenceId={word.occurrenceId} arabic={word.arabic} english={word.english} />
         </article>)}</div>
       </section>)}</div>

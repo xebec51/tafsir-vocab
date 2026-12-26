@@ -158,11 +158,15 @@ export default function ReviewSession({
 
   return (
     <div className="exercise-card review-card">
-      <div className="quiz-status"><span><RotateCcw size={15} /> {mode === "weak" ? "Weak-word remediation" : mode === "all" ? `All learned words${sessionNumber ? ` · Session ${sessionNumber}/${sessionTotal}` : ""}` : mode === "saved" ? "Bookmarks" : mode === "page" ? "Mushaf page review" : "Spaced review"}</span><strong>{sessionScore}% score <small>{score} / {words.length} mastered</small></strong></div>
+      <div className={mode === "page" ? "quiz-status page-review-status" : "quiz-status"}>
+        <span><RotateCcw size={15} /> {mode === "weak" ? "Weak-word remediation" : mode === "all" ? `All learned words${sessionNumber ? ` · Session ${sessionNumber}/${sessionTotal}` : ""}` : mode === "saved" ? "Bookmarks" : mode === "page" ? "Mushaf page review" : "Spaced review"}</span>
+        <strong>{sessionScore}% score <small>{score} / {words.length} mastered</small></strong>
+        {mode === "page" && <WordBookmark key={word.occurrenceId} id={word.occurrenceId} />}
+      </div>
       <div className="quiz-progress" role="progressbar" aria-label="Review mastery progress" aria-valuemin={0} aria-valuemax={words.length} aria-valuenow={score}><span style={{ width: `${(score / words.length) * 100}%` }} /></div>
       <p className="question-label">{quizContextFor(word).required ? "What does this word mean in this ayah?" : "Choose the English meaning for this Qur'anic word."}</p>
       <div className="prompt-arabic" lang="ar" dir="rtl">{word.arabic}</div>
-      <div className="prompt-meta"><span className="verse-tag">Ayah {word.verseKey}</span><WordBookmark key={word.occurrenceId} id={word.occurrenceId} /><span>{queue.length} to master</span></div>
+      <div className="prompt-meta"><span className="verse-tag">Ayah {word.verseKey}</span>{mode !== "page" && <WordBookmark key={word.occurrenceId} id={word.occurrenceId} />}<span>{queue.length} to master</span></div>
       <WordQuizContext word={word} />
       {feedback === null ? <div className="quiz-word-pronunciation"><WordPronunciation key={word.location} word={word} language="ar" /></div> : null}
       <div className="choice-grid review-choice-grid">
