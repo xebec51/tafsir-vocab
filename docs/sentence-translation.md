@@ -67,6 +67,16 @@ Ready groups require a translation and traceable source. The command validates
 membership and Arabic against the database, then applies the entire batch in one
 transaction. No AI translation or automatic semantic segmentation is used.
 
+## Indonesian tafsir
+
+Each sentence group can show the Indonesian Al-Mukhtaṣar, Tafsir Jalalayn, and
+Tafsir As-Sa'di for its whole ayah. `/api/tafsir/[surah]/[ayah]` reads Jalalayn from
+the Al Quran Cloud API and the others from the QuranEnc.com API, refreshed daily; no tafsir text is stored in this repository or in
+PostgreSQL. QuranEnc.com permits republication when the content is unmodified,
+the publisher and source are credited, the version is shown, and updates are
+followed. Jalalayn is Tanzil.net text, which Tanzil limits to non-commercial use
+unless the translator or publisher gives permission. Do not edit, summarize, or translate the returned text.
+
 ## Sessions and scoring
 
 - Session creation uses a unique request ID and saves the server's full question

@@ -166,6 +166,10 @@
 .sentence-disclosure > div { padding: 3px 0 15px; }
 .sentence-disclosure a { text-decoration: underline; }
 .sentence-disclosure p { margin-bottom: 11px; }
+.indonesian-tafsir section + section { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px; }
+.indonesian-tafsir h3 { margin: 0 0 8px; color: var(--primary); font-size: 14px; }
+.tafsir-text { font-size: 14px; line-height: 1.85; overflow-wrap: anywhere; white-space: pre-line; }
+.tafsir-text .inline-arabic { display: inline; line-height: 1.9; }
 .sentence-review-list { margin-top: 24px; display: grid; gap: 12px; }
 .sentence-review-list a { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 12px; color: var(--muted); }
 .sentence-review-list .arabic { color: var(--ink); font-size: 27px; line-height: 2.1; }

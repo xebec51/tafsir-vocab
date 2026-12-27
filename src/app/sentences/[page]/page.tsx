@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Target } from "lucide-react";
 import SentencePracticeLauncher from "@/components/SentencePracticeLauncher";
 import PronunciationAudio from "@/components/PronunciationAudio";
+import IndonesianTafsir from "@/components/IndonesianTafsir";
 import MaterialEditLink from "@/components/MaterialEditLink";
 import { sentencePageDetail } from "@/lib/sentence-course";
 import { getLearnerId } from "@/lib/session";
@@ -26,6 +27,7 @@ export default async function SentencePage({ params }: { params: Promise<{ page:
         {segment.audioVerified && segment.audioUrl ? <div className="sentence-recitation"><PronunciationAudio src={segment.audioUrl} label={`Play Arabic sentence ${segment.verse.surah}:${segment.verse.ayahNumber}`} /><span>Listen to the sentence</span></div> : null}
         <div className="sentence-group-meta"><span>{total} attempts</span><span>{total ? Math.round(progress.correctCount / total * 100) : 0}% recall accuracy</span><span>{progress?.masteryLevel.toLowerCase() ?? "new"}</span>{progress?.nextReviewAt ? <span>Next review: {progress.nextReviewAt.toLocaleDateString("en-GB", { timeZone: "Asia/Singapore" })}</span> : null}</div>
         <details className="sentence-disclosure"><summary>Show translation & source</summary><div><p>{segment.englishTranslation ?? "Translation pending curation."}</p>{segment.indonesianTranslation ? <p className="muted" lang="id">{segment.indonesianTranslation}</p> : null}<p className="tiny">{segment.translationSource}{segment.sourceUrl ? <> · <a href={segment.sourceUrl} target="_blank" rel="noreferrer">View source</a></> : null}</p>{segment.contextNote ? <p>{segment.contextNote}</p> : null}</div></details>
+        <IndonesianTafsir surah={segment.verse.surah} ayah={segment.verse.ayahNumber} />
         <details className="sentence-disclosure"><summary>Practice history</summary><div>{segment.attempts.length ? segment.attempts.map((attempt, index) => <p className="tiny" key={index}>{attempt.correct ? "Correct" : "Needs practice"} · {MODE_LABELS[attempt.session.mode as SentenceMode]} · {attempt.createdAt.toLocaleString("en-GB", { timeZone: "Asia/Singapore" })}</p>) : <p className="tiny">No practice yet.</p>}</div></details>
         {segment.curationStatus === "READY" ? <SentencePracticeLauncher page={number} segmentId={segment.id} label="Practice this sentence" listening={segment.audioVerified} compact /> : null}
       </article>;
