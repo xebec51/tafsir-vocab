@@ -90,7 +90,9 @@ html { scroll-padding-block: 84px; }
 .daily-streak-week { margin-block: 24px 16px; }
 .daily-streak-week li { font-size: 12px; gap: 8px; }
 .daily-streak-day { width: 36px; height: 36px; }
-.daily-streak-help { text-align: center; font-size: 12px; }
+.daily-streak-help { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; font-size: 12px; }
+.daily-streak-help a { display: inline-flex; align-items: center; min-height: 32px; font-weight: 600; color: var(--primary); }
+.daily-streak-help a:hover { text-decoration: underline; }
 .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; border-top: 1px solid var(--line); padding-top: 20px; }
 .metric-grid div { display: flex; flex-direction: column-reverse; text-align: center; gap: 4px; }
 .metric-grid div + div { border-left: 1px solid var(--line); }

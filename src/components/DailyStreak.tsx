@@ -1,34 +1,15 @@
 "use client";
 
-import { Check, Flame } from "lucide-react";
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { studyDateKey, type DailyStreakSummary } from "@/lib/daily-streak";
-import { PROGRESS_UPDATED_EVENT } from "@/lib/progress-client";
+import Link from "next/link";
+import { Check, ChevronRight, Flame } from "lucide-react";
+import type { DailyStreakSummary } from "@/lib/daily-streak";
+import { useStudyDay } from "./useStudyDay";
 
 const weekday = new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" });
 const dateLabel = new Intl.DateTimeFormat("en", { day: "numeric", month: "long", timeZone: "UTC" });
 
 export default function DailyStreak({ streak }: { streak: DailyStreakSummary }) {
-  const router = useRouter();
-  useEffect(() => {
-    const refresh = () => router.refresh();
-    const checkDay = () => {
-      if (studyDateKey(new Date()) !== streak.today) refresh();
-    };
-    const nextMidnight = Date.parse(`${streak.today}T00:00:00+08:00`) + 86_400_000;
-    const timer = window.setTimeout(refresh, Math.max(1000, nextMidnight - Date.now() + 1000));
-    document.addEventListener("visibilitychange", checkDay);
-    window.addEventListener("focus", checkDay);
-    window.addEventListener(PROGRESS_UPDATED_EVENT, refresh);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", checkDay);
-      window.removeEventListener("focus", checkDay);
-      window.removeEventListener(PROGRESS_UPDATED_EVENT, refresh);
-    };
-  }, [router, streak.today]);
-
+  useStudyDay(streak.today);
   const message = streak.studiedToday ? "Today's streak is complete"
     : streak.current > 0 ? "Practice today to keep your streak going" : "Practice today to start your streak";
 
@@ -51,6 +32,6 @@ export default function DailyStreak({ streak }: { streak: DailyStreakSummary }) 
         </li>;
       })}
     </ol>
-    <p className="daily-streak-help">Save one answer per day · Resets at midnight (UTC+8)</p>
+    <div className="daily-streak-help"><span>Resets at midnight (UTC+8)</span><Link href="/streak">Streak history <ChevronRight size={16} /></Link></div>
   </section>;
 }

@@ -1,0 +1,70 @@
+.streak-history { max-width: 1000px; }
+.streak-description { color: var(--muted); margin: 12px 0 24px; font-size: 14px; }
+.streak-totals {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  padding: 24px 0; margin: 0 0 20px;
+  background: #103e37; color: white; border-radius: 16px;
+}
+.streak-totals div { text-align: center; }
+.streak-totals div + div { border-left: 1px solid #416760; }
+.streak-totals dt { font-size: 14px; color: #e0eae6; }
+.streak-totals dd { font: 36px var(--display); margin: 4px 0 0; }
+.streak-totals div:first-child dd { color: #ffedc3; }
+
+.history-layout { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; align-items: start; }
+.month-switch, .month-caption, .streak-key, .streak-key span, .runs button span:first-child, .runs small {
+  display: flex; align-items: center; gap: 8px;
+}
+.month-switch, .month-caption { justify-content: space-between; }
+.month-switch select {
+  min-width: 0; padding: 8px 4px; border: 0; background: var(--surface);
+  color: var(--ink); font: 24px var(--display); cursor: pointer;
+}
+.history-month { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 12px; margin: 24px 0 16px; text-align: center; }
+.history-month > span { font-size: 12px; color: var(--muted); }
+.history-month time { display: grid; place-items: center; position: relative; font-size: 14px; }
+.history-month time span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; position: relative; }
+.history-month time[data-future=true] { color: var(--muted); opacity: .5; }
+.history-month time[data-before=true]::before, .history-month time[data-after=true]::after {
+  content: ""; position: absolute; width: 51%; height: 76%; top: 12%; background: var(--primary-soft-hover);
+}
+.history-month time[data-before=true]::before { left: 0; }
+.history-month time[data-after=true]::after { right: 0; }
+.history-month time[data-studied=true] span { background: var(--primary); color: var(--on-accent); z-index: 1; }
+.history-month time[data-highlight=true] span { box-shadow: 0 0 0 3px var(--gold); }
+.history-month time[aria-current=date] span { outline: 2px solid var(--primary); outline-offset: 2px; }
+.month-caption { border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; min-height: 52px; }
+.month-caption button { background: none; color: var(--primary); border: none; font-weight: 600; padding: 8px; }
+.streak-key { gap: 20px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.streak-key span::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--primary); }
+.streak-key span:first-child::before { background: var(--primary); }
+.runs > p { color: var(--muted); margin-bottom: 16px; }
+.runs ol { list-style: none; margin: 0; padding: 0; }
+.runs li { border-top: 1px solid var(--line); }
+.runs li button {
+  display: grid; gap: 4px; grid-template-columns: 1fr auto; width: 100%; padding: 16px 8px;
+  background: transparent; text-align: start; border: none; color: var(--ink);
+}
+.runs li button:hover, .runs li button[aria-pressed=true] { background: var(--primary-tint); }
+.runs li button > svg { grid-column: 2; grid-row: 1 / 3; align-self: center; color: var(--muted); }
+.runs li button span:first-child { flex-wrap: wrap; }
+.runs li button span:nth-child(2) { font-size: 13px; color: var(--muted); }
+.runs small { gap: 4px; color: var(--primary-strong); font-size: 12px; }
+.runs small:has(.lucide-trophy) { color: var(--gold-ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .history-month { animation: study-enter .2s var(--ease-study); }
+}
+@media (max-width: 800px) {
+  .history-layout { grid-template-columns: 1fr; gap: 16px; }
+  .streak-history { max-width: 560px; }
+}
+@media (max-width: 500px) {
+  .streak-totals { padding-block: 16px; margin-bottom: 16px; }
+  .streak-totals dd { font-size: clamp(20px, 6vw, 28px); }
+  .streak-totals dt { font-size: 11px; }
+  .month-switch select { font-size: 20px; }
+  .history-month time span { width: min(8.8vw, 36px); height: min(8.8vw, 36px); }
+  .history-month time { font-size: 13px; }
+  .history-month > span { font-size: 11px; }
+  .month-caption { font-size: 13px; }
+}

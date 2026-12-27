@@ -65,3 +65,17 @@ test("flashcards, keyboard quiz and results without writing learner attempts", a
   await page.locator(".mistake-list summary").click();
   await expect(page.locator(".mistake-list > div")).toHaveCount(1);
 });
+
+test("streak history opens from Learn and Insights for a new learner", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  for (const path of ["/", "/insights"]) {
+    await page.goto(path);
+    await page.getByRole("link", { name: "Streak history" }).click();
+    await expect(page.getByRole("heading", { name: "Streak history" })).toBeVisible();
+    await expect(page.locator(".history-month time[aria-current=date]")).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Previous month" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Next month" })).toBeDisabled();
+    await expect(page.getByRole("link", { name: "Start learning" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  }
+});

@@ -40,7 +40,7 @@ export default function AppHeader() {
   }, [router]);
 
   function isActive(href: string) {
-    if (href === "/") return pathname === "/" || pathname === "/insights" || pathname.startsWith("/learn/");
+    if (href === "/") return pathname === "/" || pathname === "/insights" || pathname === "/streak" || pathname.startsWith("/learn/");
     if (href === "/review" && ["/repeat", "/weak-words"].includes(pathname)) return true;
     return pathname.startsWith(href);
   }

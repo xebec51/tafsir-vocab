@@ -18,27 +18,36 @@ function dayKey(timestamp: number) {
   return new Date(timestamp).toISOString().slice(0, 10);
 }
 
-export function dailyStreakSummary(dates: string[], now = new Date()) {
+export function streakHistory(dates: string[], now = new Date()) {
   const today = studyDate(now).getTime();
   const todayKey = dayKey(today);
   const keys = [...new Set(dates.filter((date) => date <= todayKey))].sort();
   const studied = new Set(keys);
-  let best = 0, run = 0, prior = "";
+  const runs: { start: string; end: string; days: number }[] = [];
+  let best = 0;
   for (const key of keys) {
-    const previousDay = dayKey(Date.parse(key) - DAY_MS);
-    run = prior === previousDay ? run + 1 : 1;
-    best = Math.max(best, run);
-    prior = key;
+    const previous = runs.at(-1);
+    if (previous && previous.end === dayKey(Date.parse(key) - DAY_MS)) {
+      previous.end = key;
+      previous.days++;
+    } else {
+      runs.push({ start: key, end: key, days: 1 });
+    }
+    best = Math.max(best, runs.at(-1)!.days);
   }
   const studiedToday = studied.has(todayKey);
-  // A streak remains active until the end of the current study day.
-  let current = 0;
-  for (let date = studiedToday ? today : today - DAY_MS; studied.has(dayKey(date)); date -= DAY_MS) current++;
+  // A streak ending yesterday remains active until midnight in Singapore.
+  const latest = runs.at(-1);
+  const current = latest && latest.end >= dayKey(today - DAY_MS) ? latest.days : 0;
   const week = Array.from({ length: 7 }, (_, index) => {
     const date = dayKey(today - (6 - index) * DAY_MS);
     return { date, studied: studied.has(date), isToday: date === todayKey };
   });
-  return { current, best, studiedToday, today: todayKey, week, totalDays: keys.length };
+  return { summary: { current, best, studiedToday, today: todayKey, week, totalDays: keys.length }, runs: runs.reverse() };
+}
+
+export function dailyStreakSummary(dates: string[], now = new Date()) {
+  return streakHistory(dates, now).summary;
 }
 
 export type DailyStreakSummary = ReturnType<typeof dailyStreakSummary>;

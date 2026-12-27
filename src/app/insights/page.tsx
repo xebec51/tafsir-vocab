@@ -64,6 +64,7 @@ export default async function Insights() {
           })}
         </div>
         <p className="helper">Current streak · {streak.current} days &nbsp; Best · {streak.best} days</p>
+        <Link href="/streak" className="sentence-subnav-link">Streak history <ChevronRight size={16} /></Link>
       </section>
       <section className="report-panel">
         <h2>Word mastery</h2>
