@@ -2,7 +2,9 @@
 
 import WordBookmark from "@/components/WordBookmark";
 
+import FocusControl from "./FocusControl";
 import Link from "next/link";
+import { revealFeedback, revealStep } from "./study-scroll";
 import MaterialEditLink from "@/components/MaterialEditLink";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Inbox, RotateCcw, X } from "lucide-react";
@@ -152,20 +154,21 @@ export default function ReviewSession({
     }
   }
 
-  if (!queue.length && (nextSessionHref || onNextRound)) return <div className="result-card"><div className="result-icon"><Check size={34} /></div><div className="kicker">Session {sessionNumber} complete</div><h2>{sessionScore}% session score</h2><p>{correctAttempts} correct answers in {attemptCount} attempts. Preparing session {(sessionNumber ?? 0) + 1} of {sessionTotal}.</p><div className="loading-state"><span className="loading-spinner" /> Opening the next session...</div></div>;
+  if (!queue.length && (nextSessionHref || onNextRound)) return <div ref={revealStep} className="result-card"><div className="result-icon"><Check size={34} /></div><div className="kicker">Session {sessionNumber} complete</div><h2>{sessionScore}% session score</h2><p>{correctAttempts} correct answers in {attemptCount} attempts. Preparing session {(sessionNumber ?? 0) + 1} of {sessionTotal}.</p><div className="loading-state"><span className="loading-spinner" /> Opening the next session...</div></div>;
 
-  if (!queue.length) return <div className="result-card"><div className="result-icon"><Check size={34} /></div><div className="kicker">{mode === "weak" ? "Remedial round complete" : mode === "all" ? "Full review mastered" : mode === "page" ? "Page review mastered" : "Review mastered"}</div><h2>{sessionScore}% session score</h2><p>{correctAttempts} correct answers in {attemptCount} attempts. {mode === "weak" ? "Correct recall advanced each word one step toward its 3/3 weak-word target." : mode === "all" ? "Every learned word was answered correctly before this session closed." : mode === "saved" ? "Every bookmarked word in this round was recalled correctly." : mode === "page" ? "Every vocabulary word on this Mushaf page was recalled correctly." : "Every scheduled word was recalled correctly and its SRS interval has been updated."}</p><div className="toolbar centered"><Link className="button button-primary" href={mode === "saved" ? "/review?scope=saved" : mode === "all" ? "/review?scope=all" : mode === "weak" ? "/review?scope=weak-list" : mode === "page" ? "/repeat" : "/"}>{mode === "saved" ? "View bookmarks" : mode === "all" ? "Review them again" : mode === "weak" ? "View weak words" : mode === "page" ? "Choose another page" : "Back to dashboard"}</Link>{mode === "all" ? <Link className="button button-secondary" href="/">Dashboard</Link> : null}</div></div>;
+  if (!queue.length) return <div ref={revealStep} className="result-card"><div className="result-icon"><Check size={34} /></div><div className="kicker">{mode === "weak" ? "Remedial round complete" : mode === "all" ? "Full review mastered" : mode === "page" ? "Page review mastered" : "Review mastered"}</div><h2>{sessionScore}% session score</h2><p>{correctAttempts} correct answers in {attemptCount} attempts. {mode === "weak" ? "Correct recall advanced each word one step toward its 3/3 weak-word target." : mode === "all" ? "Every learned word was answered correctly before this session closed." : mode === "saved" ? "Every bookmarked word in this round was recalled correctly." : mode === "page" ? "Every vocabulary word on this Mushaf page was recalled correctly." : "Every scheduled word was recalled correctly and its SRS interval has been updated."}</p><div className="toolbar centered"><Link className="button button-primary" href={mode === "saved" ? "/review?scope=saved" : mode === "all" ? "/review?scope=all" : mode === "weak" ? "/review?scope=weak-list" : mode === "page" ? "/repeat" : "/"}>{mode === "saved" ? "View bookmarks" : mode === "all" ? "Review them again" : mode === "weak" ? "View weak words" : mode === "page" ? "Choose another page" : "Back to dashboard"}</Link>{mode === "all" ? <Link className="button button-secondary" href="/">Dashboard</Link> : null}</div></div>;
 
   return (
-    <div className="exercise-card review-card">
+    <div ref={feedback === null ? revealStep : null} className="exercise-card review-card">
+      <FocusControl />
       <div className={mode === "page" ? "quiz-status page-review-status" : "quiz-status"}>
         <span><RotateCcw size={15} /> {mode === "weak" ? "Weak-word remediation" : mode === "all" ? `All learned words${sessionNumber ? ` · Session ${sessionNumber}/${sessionTotal}` : ""}` : mode === "saved" ? "Bookmarks" : mode === "page" ? "Mushaf page review" : "Spaced review"}</span>
         <strong>{sessionScore}% score <small>{score} / {words.length} mastered</small></strong>
         {mode === "page" && <WordBookmark key={word.occurrenceId} id={word.occurrenceId} />}
       </div>
-      <div className="quiz-progress" role="progressbar" aria-label="Review mastery progress" aria-valuemin={0} aria-valuemax={words.length} aria-valuenow={score}><span style={{ width: `${(score / words.length) * 100}%` }} /></div>
+      <div className="quiz-progress" role="progressbar" aria-label="Review mastery progress" aria-valuemin={0} aria-valuemax={words.length} aria-valuenow={score}><span style={{ transform: `scaleX(${(score / words.length)})` }} /></div>
       <p className="question-label">{quizContextFor(word).required ? "What does this word mean in this ayah?" : "Choose the English meaning for this Qur'anic word."}</p>
-      <div className="prompt-arabic" lang="ar" dir="rtl">{word.arabic}</div>
+      <div key={word.occurrenceId} className="prompt-arabic" lang="ar" dir="rtl">{word.arabic}</div>
       <div className="prompt-meta"><span className="verse-tag">Ayah {word.verseKey}</span>{mode !== "page" && <WordBookmark key={word.occurrenceId} id={word.occurrenceId} />}<span>{queue.length} to master</span></div>
       <WordQuizContext word={word} />
       {feedback === null ? <div className="quiz-word-pronunciation"><WordPronunciation key={word.location} word={word} language="ar" /></div> : null}
@@ -183,7 +186,7 @@ export default function ReviewSession({
         })}
       </div>
       {feedback !== null ? (
-        <div className={`feedback ${feedback ? "feedback-good" : "feedback-bad"}`} role="status" aria-live="polite">
+        <div ref={revealFeedback} className={`feedback ${feedback ? "feedback-good" : "feedback-bad"}`} role="status" aria-live="polite">
           <span className="feedback-icon" aria-hidden="true">{feedback ? <Check size={22} /> : <X size={22} />}</span>
           <div><strong>{feedback ? "Correct" : "Review this one"}</strong><span>Correct answer: {word.english}</span><WordContextExplanation word={word} /><WordPronunciation word={word} />{word.indonesian ? <span className="helper">Indonesian <span aria-hidden="true">&middot;</span> {word.indonesian}</span> : null}<div className="toolbar"><MaterialEditLink kind="WORD" id={word.lexemeId} label="Edit general meaning" /><MaterialEditLink kind="OCCURRENCE" id={word.occurrenceId} label="Edit meaning in this ayah" /></div></div>
           <button type="button" className="button button-primary feedback-next" disabled={saving} onClick={() => void next()}>{saving ? "Saving..." : feedback ? queue.length === 1 ? "Finish" : "Next" : "Practice again later"} {!saving ? <ArrowRight size={18} /> : null}</button>

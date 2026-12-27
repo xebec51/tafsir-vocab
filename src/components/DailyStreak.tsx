@@ -29,12 +29,12 @@ export default function DailyStreak({ streak }: { streak: DailyStreakSummary }) 
     };
   }, [router, streak.today]);
 
-  const message = streak.studiedToday ? "Today's streak is complete."
-    : streak.current > 0 ? "Practice today to keep your streak going." : "Practice today to start your streak.";
+  const message = streak.studiedToday ? "Today's streak is complete"
+    : streak.current > 0 ? "Practice today to keep your streak going" : "Practice today to start your streak";
 
   return <section className="daily-streak-card" aria-labelledby="daily-streak-title">
     <div className="daily-streak-overview">
-      <span className={`daily-streak-icon ${streak.current ? "active" : ""}`}><Flame size={28} aria-hidden="true" /></span>
+      <span className={`daily-streak-icon ${streak.current ? "active" : ""}`}><Flame size={24} aria-hidden="true" /></span>
       <div>
         <h2 id="daily-streak-title"><strong>{streak.current}</strong> day streak</h2>
         <p>{message}</p>
@@ -51,6 +51,6 @@ export default function DailyStreak({ streak }: { streak: DailyStreakSummary }) 
         </li>;
       })}
     </ol>
-    <p className="daily-streak-help">One saved answer counts toward your daily streak. Days reset at midnight (UTC+8).</p>
+    <p className="daily-streak-help">Save one answer per day · Resets at midnight (UTC+8)</p>
   </section>;
 }

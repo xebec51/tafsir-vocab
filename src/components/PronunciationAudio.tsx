@@ -1,19 +1,21 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { LoaderCircle, Pause, Volume2 } from "lucide-react";
+import { usePreferences } from "./StudyPreferences";
 import { speakEnglish } from "@/lib/speech";
 import { alignedWordAudio } from "@/lib/audio";
 
 const AUDIO_STARTED = "tv-pronunciation-started";
 
-export function WordPronunciation({ word, language = "both" }: {
+export function WordPronunciation({ word, language = "both", autoplay }: {
   word: { arabic: string; english: string; location: string; audioUrl: string | null };
+  autoplay?: boolean;
   language?: "ar" | "en" | "both";
 }) {
   const arabicAudio = language !== "en" ? alignedWordAudio(word.audioUrl, word.location) : null;
   if (!arabicAudio && language === "ar") return null;
   return <div className="word-audio-actions" role="group" aria-label="Word pronunciation">
-    {arabicAudio ? <div className="word-audio-option"><PronunciationAudio src={arabicAudio} label={`Hear Arabic recitation: ${word.arabic}`} />{language === "both" ? <small aria-hidden="true">Arabic</small> : null}</div> : null}
+    {arabicAudio ? <div className="word-audio-option"><PronunciationAudio autoplay={autoplay} src={arabicAudio} label={`Hear Arabic recitation: ${word.arabic}`} />{language === "both" ? <small aria-hidden="true">Arabic</small> : null}</div> : null}
     {language !== "ar" ? <div className="word-audio-option"><EnglishPronunciation text={word.english} />{language === "both" ? <small aria-hidden="true">English</small> : null}</div> : null}
   </div>;
 }
@@ -26,8 +28,9 @@ export function EnglishPronunciation({ text }: { text: string }) {
   return <span className="pronunciation-audio"><button type="button" className="audio-button audio-button-secondary" title={label} aria-label={label} onClick={() => { window.dispatchEvent(new CustomEvent(AUDIO_STARTED, { detail: id })); setUnavailable(!speakEnglish(text)); }}><Volume2 size={18} /></button>{unavailable ? <span role="status" className="audio-error">English pronunciation is unavailable in this browser.</span> : null}</span>;
 }
 
-export default function PronunciationAudio({ src, label, native = false }: { src: string; label: string; native?: boolean }) {
+export default function PronunciationAudio({ src, label, native = false, autoplay = false }: { autoplay?: boolean; src: string; label: string; native?: boolean }) {
   const id = useId();
+  const { prefs } = usePreferences();
   const audio = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -40,6 +43,14 @@ export default function PronunciationAudio({ src, label, native = false }: { src
     const element = audio.current;
     return () => { window.removeEventListener(AUDIO_STARTED, stop); element?.pause(); };
   }, [id, src]);
+  useEffect(() => {
+    if (audio.current) audio.current.playbackRate = Number(prefs.speed);
+  }, [prefs.speed, src]);
+  useEffect(() => {
+    if (!autoplay) return;
+    const timer = setTimeout(() => { void audio.current?.play().catch(() => setError("Tap to hear the word.")); }, 100);
+    return () => clearTimeout(timer);
+  }, [autoplay, src]);
   function announcePlayback() {
     window.dispatchEvent(new CustomEvent(AUDIO_STARTED, { detail: id }));
     window.speechSynthesis?.cancel();

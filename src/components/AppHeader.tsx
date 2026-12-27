@@ -1,10 +1,10 @@
 "use client";
 
+import ThemeToggle from "./ThemeToggle";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useAccount } from "@/components/AccountProvider";
-import ThemeToggle from "@/components/ThemeToggle";
 import { BookOpenText, FileText, Home, Languages, LogIn, LogOut, RotateCcw, Settings, UserRound } from "lucide-react";
 import { PROGRESS_UPDATED_EVENT } from "@/lib/progress-client";
 
@@ -39,6 +39,12 @@ export default function AppHeader() {
     };
   }, [router]);
 
+  function isActive(href: string) {
+    if (href === "/") return pathname === "/" || pathname === "/insights" || pathname.startsWith("/learn/");
+    if (href === "/review" && ["/repeat", "/weak-words"].includes(pathname)) return true;
+    return pathname.startsWith(href);
+  }
+
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
     window.location.href = "/";
@@ -54,7 +60,7 @@ export default function AppHeader() {
 
         <nav className="primary-nav" aria-label="Primary navigation">
           {navigation.map(({ href, label, icon: Icon }) => {
-            const active = href === "/" ? pathname === "/" || pathname.startsWith("/learn/") : pathname.startsWith(href);
+            const active = isActive(href);
             return (
               <Link className={active ? "nav-item active" : "nav-item"} href={href} prefetch={false} key={href} aria-current={active ? "page" : undefined}>
                 <Icon size={18} />
@@ -69,7 +75,7 @@ export default function AppHeader() {
           {account === null ? <span className="account-loading" aria-label="Loading account" /> : account ? (
             <div className="account-chip"><span className="account-avatar"><UserRound size={16} /></span><span>{account.displayName}</span><button type="button" onClick={() => void logout()} aria-label="Log out" title="Log out"><LogOut size={17} /></button></div>
           ) : (
-            <Link className="sign-in-link" href="/auth"><LogIn size={17} /><span>Sign in</span></Link>
+            <Link className="sign-in-link" href="/auth" aria-label="Sign in"><LogIn size={17} /><span>Sign in</span></Link>
           )}
           <ThemeToggle />
           <Link className={`icon-button settings-link ${pathname.startsWith("/settings") ? "active" : ""}`} href="/settings" aria-label="Settings" title="Settings"><Settings size={19} /></Link>
@@ -78,7 +84,7 @@ export default function AppHeader() {
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
         {navigation.map(({ href, label, icon: Icon }) => {
-          const active = href === "/" ? pathname === "/" || pathname.startsWith("/learn/") : pathname.startsWith(href);
+          const active = isActive(href);
           return (
             <Link className={active ? "mobile-nav-item active" : "mobile-nav-item"} href={href} prefetch={false} key={href} aria-current={active ? "page" : undefined}>
               <Icon size={21} />

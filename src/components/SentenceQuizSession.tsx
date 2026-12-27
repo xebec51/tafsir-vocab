@@ -1,5 +1,7 @@
 "use client";
+import FocusControl from "./FocusControl";
 import Link from "next/link";
+import { revealFeedback } from "./study-scroll";
 import { useRef, useState } from "react";
 import { ArrowRight, Check, RotateCcw, X } from "lucide-react";
 import type { getSentenceSession } from "@/lib/sentence-sessions";
@@ -77,10 +79,11 @@ export default function SentenceQuizSession({ initial }: { initial: Session }) {
   }
   if (!question) return <div className="result-card"><h2>All sentences recalled</h2><p>Finish this session to save your complete result.</p><button type="button" className="button button-primary" disabled={busy} onClick={() => void next()}>{busy ? "Saving..." : "Finish session"}</button>{error ? <p role="alert" className="notice notice-error">{error}</p> : null}</div>;
   return <div className="exercise-card sentence-quiz">
-    <div className="quiz-status"><span>{MODE_LABELS[session.mode]}</span><strong>{accuracy}% score <small>{answered} / {session.total} mastered</small></strong></div><div className="quiz-progress" role="progressbar" aria-label="Sentence mastery" aria-valuemin={0} aria-valuemax={session.total} aria-valuenow={answered}><span style={{ width: `${answered / session.total * 100}%` }} /></div>
+      <FocusControl />
+    <div className="quiz-status"><span>{MODE_LABELS[session.mode]}</span><strong>{accuracy}% score <small>{answered} / {session.total} mastered</small></strong></div><div className="quiz-progress" role="progressbar" aria-label="Sentence mastery" aria-valuemin={0} aria-valuemax={session.total} aria-valuenow={answered}><span style={{ transform: `scaleX(${answered / session.total})` }} /></div>
     <div className="sentence-question-reference"><span className="verse-tag">Ayah {question.reference}</span><Link href={`/sentences/${question.page}`}>Mushaf page {question.page}</Link></div>
     <MaterialEditLink key={question.segmentId} kind="SENTENCE" id={question.segmentId} label="Edit translation & answers" />
-    {matching && feedback ? <p className="arabic sentence-arabic sentence-prompt" lang="ar" dir="rtl">{question.arabic}</p> : matching ? <>
+    {matching && feedback ? <p key={question.key} className="arabic sentence-arabic sentence-prompt" lang="ar" dir="rtl">{question.arabic}</p> : matching ? <>
       <p className="question-label">Match each Arabic sentence with its English translation.</p>
       {audioQuestion?.audioUrl ? <div className="sentence-recitation"><PronunciationAudio key={audioQuestion.key} src={audioQuestion.audioUrl} label={`Play Arabic sentence ${audioQuestion.reference}`} /><span>Ayah {audioQuestion.reference}</span></div> : null}
       <div className="sentence-match-grid">
@@ -89,12 +92,12 @@ export default function SentenceQuizSession({ initial }: { initial: Session }) {
       </div>
     </> : <>
       <p className="question-label">{session.mode === "ENGLISH_TO_ARABIC" ? "Choose the matching Arabic sentence." : session.mode === "MISSING_PHRASE" ? "Choose the missing phrase from the reference translation." : session.mode === "TYPING" ? "Write your English translation." : session.mode === "LISTENING" ? "Listen, then choose the matching translation." : session.mode === "CONTEXT" ? "Choose the translation that fits this verse context." : "Choose the most accurate English translation."}</p>
-      {session.mode === "LISTENING" && question.audioUrl ? <PronunciationAudio key={question.key} src={question.audioUrl} label={`Recitation of ayah ${question.reference}`} native /> : session.mode === "ENGLISH_TO_ARABIC" ? <p className="sentence-english-prompt">{question.englishPrompt}{question.englishPrompt ? <EnglishPronunciation text={question.englishPrompt} /> : null}</p> : <p className="arabic sentence-arabic sentence-prompt" lang="ar" dir="rtl">{question.arabic}</p>}
+      {session.mode === "LISTENING" && question.audioUrl ? <PronunciationAudio key={question.key} src={question.audioUrl} label={`Recitation of ayah ${question.reference}`} native /> : session.mode === "ENGLISH_TO_ARABIC" ? <p key={question.key} className="sentence-english-prompt">{question.englishPrompt}{question.englishPrompt ? <EnglishPronunciation text={question.englishPrompt} /> : null}</p> : <p key={question.key} className="arabic sentence-arabic sentence-prompt" lang="ar" dir="rtl">{question.arabic}</p>}
       {session.mode !== "LISTENING" && question.audioUrl ? <div className="sentence-recitation"><PronunciationAudio key={question.key} src={question.audioUrl} label={`Play Arabic sentence ${question.reference}`} /><span>Listen to the sentence</span></div> : null}
       {session.mode === "MISSING_PHRASE" ? <p className="sentence-english-prompt">{question.phrasePrompt}</p> : null}
       {session.mode === "TYPING" ? <form className="sentence-typing" onSubmit={(event) => { event.preventDefault(); void answer(typed); }}><label htmlFor="sentence-translation-answer">Your translation</label><textarea id="sentence-translation-answer" value={typed} disabled={busy || feedback !== null || pending.current !== null} onChange={(event) => setTyped(event.target.value)} rows={4} maxLength={8000} spellCheck lang="en" /><p className="tiny">Study aid: compared with the reference and curated accepted answers. Other valid translations may need manual review.</p><button type="submit" className="button button-primary" disabled={!typed.trim() || busy || feedback !== null || pending.current !== null}>Check translation <Check size={17} /></button></form> : <div className="sentence-choice-grid">{question.options.map((option, index) => <button type="button" key={option} className={`choice sentence-choice ${session.mode === "ENGLISH_TO_ARABIC" ? "arabic-choice" : ""} ${feedback && option === feedback.expected ? "correct-choice" : feedback && option === selected ? "wrong-choice" : ""}`} disabled={busy || feedback !== null || pending.current !== null} onClick={() => void answer(option)}><span className="choice-key">{index + 1}</span><span lang={session.mode === "ENGLISH_TO_ARABIC" ? "ar" : "en"} dir={session.mode === "ENGLISH_TO_ARABIC" ? "rtl" : "ltr"}>{option}</span>{feedback && option === feedback.expected ? <Check size={17} /> : null}</button>)}</div>}
     </>}
-    {feedback ? <div className={`feedback ${feedback.correct ? "feedback-good" : "feedback-bad"}`} role="status" aria-live="polite">
+    {feedback ? <div ref={revealFeedback} className={`feedback ${feedback.correct ? "feedback-good" : "feedback-bad"}`} role="status" aria-live="polite">
       <span className="feedback-icon">{feedback.correct ? <Check size={22} /> : <X size={22} />}</span>
       <div>
         <strong>{feedback.correct ? "Correct" : session.mode === "TYPING" ? "Compare with the reference" : "Review this sentence"}</strong>

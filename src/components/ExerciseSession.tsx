@@ -2,7 +2,12 @@
 
 import WordBookmark from "@/components/WordBookmark";
 
+import Flashcards from "./Flashcards";
+import StudyGoal from "./StudyGoal";
+import { usePreferences } from "./StudyPreferences";
+import FocusControl, { type FocusState } from "./FocusControl";
 import Link from "next/link";
+import { revealFeedback, revealStep } from "./study-scroll";
 import MaterialEditLink from "@/components/MaterialEditLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -41,20 +46,24 @@ function optionsFor(word: CourseWord, words: CourseWord[], direction: "en" | "ar
 type PendingAttempt = AttemptInput & { attemptId: string; questionKey: string };
 
 async function saveAttempts(sessionId: string, attempts: PendingAttempt[]) {
+  let xp = 0;
   for (const attempt of attempts) {
     const result = await fetch(`/api/study-sessions/${sessionId}/attempts`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ attemptId: attempt.attemptId, questionKey: attempt.questionKey, response: attempt.response ?? "", responseTimeMs: attempt.responseTimeMs })
     });
     if (!result.ok) throw new Error("Progress attempts could not be saved.");
+    const saved = await result.json();
+    xp += saved.xpAwarded ?? 0;
   }
   const finalized = await fetch(`/api/study-sessions/${sessionId}/finalize`, { method: "POST" });
   if (!finalized.ok) throw new Error("The session is not ready to be finalized.");
+  return xp;
 }
 
 const MATCH_BATCH_SIZE = 6;
 
-function MatchingRound({ words, onAttempt, onDone, attemptCount, correctAttempts }: { words: CourseWord[]; onAttempt: (word: CourseWord, type: string, correct: boolean, response: string, responseTimeMs: number) => void; onDone: () => void; attemptCount: number; correctAttempts: number }) {
+function MatchingRound({ focus, words, onAttempt, onDone, attemptCount, correctAttempts }: { focus: FocusState; words: CourseWord[]; onAttempt: (word: CourseWord, type: string, correct: boolean, response: string, responseTimeMs: number) => void; onDone: () => void; attemptCount: number; correctAttempts: number }) {
   const batches = useMemo(() => unambiguousMatchingBatches(words, MATCH_BATCH_SIZE), [words]);
   const [batchIndex, setBatchIndex] = useState(0);
   const [left, setLeft] = useState<CourseWord | null>(null);
@@ -118,12 +127,13 @@ function MatchingRound({ words, onAttempt, onDone, attemptCount, correctAttempts
   }
 
   return (
-    <div className="exercise-card matching-card">
+    <div ref={revealStep} className="exercise-card matching-card">
+      <FocusControl state={focus} />
       <div className="match-header">
         <div>
           <div className="exercise-kicker">Warm-up <span aria-hidden="true">&middot;</span> Matching</div>
           <h2>Match Arabic with English</h2>
-          <p className="muted">Choose one Arabic word, then its English meaning. Each round has up to six pairs.</p>
+          <p className="muted">Choose an Arabic word, then its English meaning.</p>
         </div>
         <div className="match-score" aria-label={`${completedBefore + matched.size} of ${words.length} pairs matched`}>
           <strong>{completedBefore + matched.size}/{words.length}</strong><span>matched</span>
@@ -137,12 +147,13 @@ function MatchingRound({ words, onAttempt, onDone, attemptCount, correctAttempts
       {left || explained ? <WordBookmark key={(left ?? explained)!.occurrenceId} id={(left ?? explained)!.occurrenceId} /> : null}
       {explained ? <WordContextExplanation word={explained} /> : null}
       <div className="match-headings" aria-hidden="true"><span>Arabic</span><span>English</span></div>
-      <div className="match-grid">
+      <div className="match-grid" key={batchIndex}>
         <div className="match-column">
           {batchWords.map((word) => (
             <button
               type="button"
               disabled={advancing || Boolean(mismatch.size) || matched.has(word.lexemeId)}
+              lang="ar" dir="rtl"
               aria-pressed={left?.lexemeId === word.lexemeId}
               key={word.lexemeId}
               className={`match-chip arabic-small ${left?.lexemeId === word.lexemeId ? "selected" : ""} ${matched.has(word.lexemeId) ? "matched" : ""} ${mismatch.has(word.lexemeId) ? "mismatch" : ""}`}
@@ -168,7 +179,7 @@ function MatchingRound({ words, onAttempt, onDone, attemptCount, correctAttempts
         </div>
       </div>
       <div className="match-progress">
-        <div className="progress-track"><span style={{ width: `${((completedBefore + matched.size) / words.length) * 100}%` }} /></div>
+        <div className="progress-track"><span style={{ transform: `scaleX(${((completedBefore + matched.size) / words.length)})` }} /></div>
         <span>{Math.round(attemptCount ? (correctAttempts / attemptCount) * 100 : 0)}% score</span>
       </div>
       {advancing ? <button type="button" className="button button-primary button-wide" onClick={continueMatching}>{batchIndex + 1 === batches.length ? "Continue to quiz" : "Next matching round"} <ArrowRight size={18} /></button> : null}
@@ -199,6 +210,9 @@ export default function ExerciseSession({
   doneHref?: string;
   doneLabel?: string;
 }) {
+  const { prefs, update } = usePreferences();
+  const focus = useState(false);
+  const [xp, setXp] = useState(0);
   const [words, setWords] = useState(initialWords);
   const [stage, setStage] = useState<"learn" | "match" | "quiz" | "done">("learn");
   const [questionQueue, setQuestionQueue] = useState<Question[]>(() => seededShuffle(words.flatMap((word) => [
@@ -270,7 +284,11 @@ export default function ExerciseSession({
     return (
       <div className="lesson-stack">
         <div className="lesson-progress"><span>{isReviewRound ? (scopeLabel ?? "Repeat round") : `Lesson ${lesson} of ${lessonCount}`}</span><span>{words.length} core words</span></div>
-        <div className="learn-grid">
+        <div className="switch-row lesson-view" aria-label="Study view" role="group">
+          <button type="button" aria-pressed={prefs.view === "list"} onClick={() => update({view: "list"})}>List</button>
+          <button type="button" aria-pressed={prefs.view === "cards"} onClick={() => update({view: "cards"})}>Flashcards</button>
+        </div>
+        {prefs.view === "cards" ? <Flashcards words={words} /> : <div className="learn-grid">
           {words.map((word) => (
             <article className="vocab-card" key={word.lexemeId}>
               <div className="bookmark-row"><span className="verse-tag">Ayah {word.verseKey}</span><WordBookmark id={word.occurrenceId} /></div>
@@ -289,7 +307,7 @@ export default function ExerciseSession({
               </div>
             </article>
           ))}
-        </div>
+        </div>}
         <button type="button" className="button button-primary button-wide lesson-continue" disabled={starting} onClick={() => void startStudySession()}>{starting ? "Starting..." : isCheckpoint ? "Start required review" : isRepeat ? "Start repeat round" : "Start matching"} <ArrowRight size={19} /></button>
         {saveError ? <div className="notice notice-error" role="alert">{saveError}</div> : null}
       </div>
@@ -297,20 +315,28 @@ export default function ExerciseSession({
   }
 
   if (stage === "match") {
-    return <MatchingRound words={words} onAttempt={trackAttempt} onDone={() => { setMatchingScore(words.length); setStage("quiz"); startedAt.current = Date.now(); }} attemptCount={attemptCount} correctAttempts={correctAttempts} />;
+    return <MatchingRound focus={focus} words={words} onAttempt={trackAttempt} onDone={() => { setMatchingScore(words.length); setStage("quiz"); startedAt.current = Date.now(); }} attemptCount={attemptCount} correctAttempts={correctAttempts} />;
   }
 
   if (stage === "done") {
-    const total = questions.length + words.length;
+    const missed = new Set(pendingAttempts.current.filter(item => !item.correct).map(item => item.lexemeId));
     const accuracy = sessionScore;
     const stars = accuracy >= 90 ? 3 : accuracy >= 75 ? 2 : accuracy >= 60 ? 1 : 0;
     return (
-      <div className="result-card">
+      <div ref={revealStep} className="result-card">
         <div className={`result-icon ${accuracy < 75 ? "retry" : ""}`}>{accuracy >= 75 ? <Check size={34} /> : <RotateCcw size={30} />}</div>
         <div className="kicker">{isCheckpoint ? (lessonPassed ? "Required review complete" : "Review again") : isRepeat ? "Repeat complete" : lessonPassed ? "Lesson complete" : "More practice needed"}</div>
-        <h2>{accuracy}% accuracy</h2>
+        <h2>{attemptCount === correctAttempts && !isReviewRound ? "Perfect lesson" : accuracy + "% accuracy"}</h2>
+        <div className="result-gains"><strong>+{xp} XP</strong> · {words.length} words · {correctAttempts}/{attemptCount} correct</div>
         <div className="result-stars" aria-label={`${stars} of 3 stars`}>{[1, 2, 3].map((value) => <Star key={value} size={28} fill={value <= stars ? "currentColor" : "none"} />)}</div>
-        <p>{correctAttempts} correct answers in {attemptCount} attempts. Every prompt was ultimately mastered. {isCheckpoint ? (lessonPassed ? "The next lesson is now unlocked." : "Complete every prompt to unlock the next lesson.") : isRepeat ? "This round updated your recall history and review schedule." : requiresReview && lessonPassed ? "Review every word once more to unlock the next lesson." : "Every word is now in your spaced-review schedule."}</p>
+        <StudyGoal />
+        {missed.size > 0 && <details className="mistake-list">
+          <summary>Review mistakes ({missed.size})</summary>
+          {words.filter(word => missed.has(word.lexemeId)).map(word =>
+            <div key={word.occurrenceId}><span className="arabic" lang="ar" dir="rtl">{word.arabic}</span>
+              <span>{word.english}</span><WordPronunciation word={word} language="ar" /></div>)}
+        </details>}
+        <p>{isCheckpoint ? (lessonPassed ? "The next lesson is now unlocked." : "Complete every prompt to unlock the next lesson.") : isRepeat ? "This round updated your recall history and review schedule." : requiresReview && lessonPassed ? "Review every word once more to unlock the next lesson." : "Every word is now in your spaced-review schedule."}</p>
         <div className="toolbar centered">
           {isCheckpoint && lessonPassed ? (
             <Link className="button button-primary" href={doneHref}>{doneLabel} <ArrowRight size={18} /></Link>
@@ -360,7 +386,7 @@ export default function ExerciseSession({
       exerciseType: type,
       correct,
       response,
-      responseTimeMs
+      responseTimeMs: Math.min(responseTimeMs, 600000)
     });
   }
 
@@ -402,7 +428,7 @@ export default function ExerciseSession({
     setSaveError("");
     try {
       if (!studySessionId.current) throw new Error("Study session could not be recovered. Restart the lesson.");
-      await saveAttempts(studySessionId.current, [...pendingAttempts.current]);
+      setXp(await saveAttempts(studySessionId.current, [...pendingAttempts.current]));
       announceProgressUpdated();
       setAnswer("");
       setFeedback(null);
@@ -435,13 +461,14 @@ export default function ExerciseSession({
     : "Choose the best English meaning";
 
   return (
-    <div className="exercise-card quiz-card">
-      <div className="quiz-status"><span>{question.type.replaceAll("_", " ")}</span><strong>{sessionScore}% score <small>{correctCount} / {questions.length} mastered</small></strong></div>
-      <div className="quiz-progress" role="progressbar" aria-label="Lesson mastery progress" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={correctCount}><span style={{ width: `${(correctCount / questions.length) * 100}%` }} /></div>
+    <div ref={feedback === null ? revealStep : null} className="exercise-card quiz-card">
+      <FocusControl state={focus} />
+      <div className="quiz-status"><span>{question.type === "CONTEXT" ? "Ayah context" : direction === "ar" ? "English to Arabic" : "Arabic to English"}</span><strong>{sessionScore}% score <small>{correctCount} / {questions.length} mastered</small></strong></div>
+      <div className="quiz-progress" role="progressbar" aria-label="Lesson mastery progress" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={correctCount}><span style={{ transform: `scaleX(${(correctCount / questions.length)})` }} /></div>
       <div className="bookmark-row"><span className="verse-tag">Ayah {question.word.verseKey}</span><WordBookmark key={question.word.occurrenceId} id={question.word.occurrenceId} /></div>
       <WordQuizContext word={question.word} force={question.type === "CONTEXT"} hideTarget={direction === "ar" && !feedback} />
       <p className="question-label">{questionLabel}</p>
-      <div lang={question.type === "ENGLISH_TO_ARABIC" ? "en" : "ar"} dir={question.type === "ENGLISH_TO_ARABIC" ? "ltr" : "rtl"} className={question.type === "ENGLISH_TO_ARABIC" ? "prompt-english" : "prompt-arabic"}>{prompt}</div>
+      <div key={question.word.occurrenceId + question.type} lang={question.type === "ENGLISH_TO_ARABIC" ? "en" : "ar"} dir={question.type === "ENGLISH_TO_ARABIC" ? "ltr" : "rtl"} className={question.type === "ENGLISH_TO_ARABIC" ? "prompt-english" : "prompt-arabic"}>{prompt}</div>
 
       {!feedback ? <div className="quiz-word-pronunciation"><WordPronunciation key={question.word.location} word={question.word} language={question.type === "ENGLISH_TO_ARABIC" ? "en" : "ar"} /></div> : null}
 
@@ -452,7 +479,7 @@ export default function ExerciseSession({
           const state = feedback ? (expected ? "correct-choice" : selected ? "wrong-choice" : "") : selected ? "selected-choice" : "";
           return (
             <button type="button" disabled={Boolean(feedback)} key={option} className={`choice ${question.type === "ENGLISH_TO_ARABIC" ? "arabic-choice" : ""} ${state}`} onClick={() => { setAnswer(option); evaluate(option); }}>
-              <span className="choice-key">{optionIndex + 1}</span><span>{option}</span>
+              <span className="choice-key">{optionIndex + 1}</span><span lang={direction} dir={direction === "ar" ? "rtl" : "ltr"}>{option}</span>
               {feedback && expected ? <Check className="choice-result-icon" size={19} /> : feedback && selected ? <X className="choice-result-icon" size={19} /> : null}
             </button>
           );
@@ -462,9 +489,9 @@ export default function ExerciseSession({
       {saveError ? <div className="notice" role="alert">{saveError}</div> : null}
 
       {feedback ? (
-        <div className={`feedback ${feedback.correct ? "feedback-good" : "feedback-bad"}`} role="status" aria-live="polite">
+        <div ref={revealFeedback} className={`feedback ${feedback.correct ? "feedback-good" : "feedback-bad"}`} role="status" aria-live="polite">
           <span className="feedback-icon" aria-hidden="true">{feedback.correct ? <Check size={22} /> : <X size={22} />}</span>
-          <div><strong>{feedback.correct ? "Correct" : "Not quite"}</strong><span>Correct answer: {feedback.expected}</span><WordContextExplanation word={question.word} /><WordPronunciation word={question.word} />{question.word.indonesian ? <span className="helper">Indonesian <span aria-hidden="true">&middot;</span> {question.word.indonesian}</span> : null}<div className="toolbar"><MaterialEditLink kind="WORD" id={question.word.lexemeId} label="Edit general meaning" /><MaterialEditLink kind="OCCURRENCE" id={question.word.occurrenceId} label="Edit meaning in this ayah" /></div></div>
+          <div><strong>{feedback.correct ? "Correct" : "Not quite"}</strong><span>Correct answer: <bdi lang={direction} className={direction === "ar" ? "arabic-small" : undefined}>{feedback.expected}</bdi></span><WordContextExplanation word={question.word} /><WordPronunciation word={question.word} />{question.word.indonesian ? <span className="helper">Indonesian <span aria-hidden="true">&middot;</span> {question.word.indonesian}</span> : null}<div className="toolbar"><MaterialEditLink kind="WORD" id={question.word.lexemeId} label="Edit general meaning" /><MaterialEditLink kind="OCCURRENCE" id={question.word.occurrenceId} label="Edit meaning in this ayah" /></div></div>
           <button type="button" className="button button-primary feedback-next" disabled={saving} onClick={() => void next()}>{saving ? "Saving progress..." : feedback.correct ? questionQueue.length === 1 ? "Finish" : "Next" : "Practice again later"}{!saving ? <ArrowRight size={18} /> : null}</button>
         </div>
       ) : null}

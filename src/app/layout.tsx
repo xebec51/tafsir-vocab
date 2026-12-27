@@ -3,7 +3,12 @@ import { Amiri_Quran } from "next/font/google";
 import AppHeader from "@/components/AppHeader";
 import AccountProvider from "@/components/AccountProvider";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
+import { StudyPreferences } from "@/components/StudyPreferences";
+import { StudyTimer } from "@/components/StudyGoal";
+import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
+import "./study.css";
+import "./practice.css";
 
 const arabicFont = Amiri_Quran({
   subsets: ["arabic"],
@@ -29,7 +34,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={arabicFont.variable} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} /></head>
-      <body><AccountProvider><AppHeader />{children}</AccountProvider></body>
+      <body><AccountProvider><StudyPreferences><StudyTimer /><AppHeader />{children}</StudyPreferences></AccountProvider></body>
     </html>
   );
 }

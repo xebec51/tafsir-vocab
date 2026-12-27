@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-type Account = { displayName: string; role?: string } | false | null;
+type Account = { id: string; displayName: string; role?: string } | false | null;
 const AccountContext = createContext<Account>(null);
 export function useAccount() { return useContext(AccountContext); }
 export default function AccountProvider({ children }: { children: ReactNode }) {

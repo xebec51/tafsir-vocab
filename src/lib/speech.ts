@@ -1,3 +1,4 @@
+import { readPreferences } from "./preferences";
 export type EnglishAccent = "device" | "en-US" | "en-GB" | "en-AU";
 
 export const ENGLISH_ACCENT_KEY = "tv.english-accent.v1";
@@ -24,7 +25,7 @@ export function speakEnglish(text: string) {
       ?? voices.find((candidate) => candidate.lang.toLowerCase().startsWith(accent.toLowerCase()));
   if (voice) utterance.voice = voice;
   utterance.lang = voice?.lang ?? (accent === "device" ? "en-US" : accent);
-  utterance.rate = 0.82;
+  utterance.rate = 0.82 * Number(readPreferences().speed);
   utterance.pitch = 1;
   window.speechSynthesis.speak(utterance);
   return true;

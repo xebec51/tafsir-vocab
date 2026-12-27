@@ -1,10 +1,12 @@
 import Link from "next/link";
 import {
-  ArrowRight, BookOpenText, Check, ChevronRight, LockKeyhole,
-  Repeat2, RotateCcw, Sparkles, Star, Target, Trophy
+  ArrowRight, ChartNoAxesColumn, BookOpenText, CalendarDays, Check, ChevronRight, LockKeyhole,
+  Repeat2, RotateCcw, Star, Target
 } from "lucide-react";
 import type { DashboardData } from "@/lib/dashboard";
 import { JUZ_14 } from "@/lib/juz14";
+import StudyGoal from "./StudyGoal";
+import SurahSeal from "./SurahSeal";
 import DailyStreak from "@/components/DailyStreak";
 
 function lessonCountFor(coreWordCount: number, savedLessonCount?: number) {
@@ -21,84 +23,101 @@ function nextLessonFor(page: DashboardData["pages"][number] | undefined) {
 }
 
 export default function Dashboard({ data }: { data: DashboardData | null }) {
-  const pageMap = new Map(data?.pages.map((page) => [page.unitNumber, page]) ?? []);
-  const completed = data?.pages.filter((page) => page.progress?.completed).length ?? 0;
-  const nextUnit = data?.pages.find((page) => !page.progress?.completed)?.unitNumber ?? 20;
+  if (!data?.pages.length) {
+    return (
+      <main className="shell narrow-shell">
+        <section className="empty-state" role="alert">
+          <h1>Juz 14 vocabulary</h1>
+          <p>Course data is unavailable. Try loading your study progress again.</p>
+          <div className="toolbar centered">
+            <a className="button button-primary" href="/"><RotateCcw size={18} /> Try again</a>
+            <Link className="button button-secondary" href="/setup">Check setup status</Link>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  const pageMap = new Map(data.pages.map((page) => [page.unitNumber, page]));
+  const completed = data.pages.filter((page) => page.progress?.completed).length;
+  const nextUnit = data.pages.find((page) => !page.progress?.completed)?.unitNumber ?? 20;
   const nextPage = pageMap.get(nextUnit);
   const nextLesson = nextLessonFor(nextPage);
   const lessonReviewDue = (nextPage?.progress?.completedLessons ?? 0) > (nextPage?.progress?.reviewedLessons ?? 0);
   const continueHref = lessonReviewDue
     ? `/repeat?scope=checkpoint&unit=${nextUnit}&lesson=${nextLesson}`
     : `/learn/14/${nextUnit}?lesson=${nextLesson}`;
+  const chapters = [
+    { name: "Al-Hijr", arabic: "الحِجْر", number: 15 },
+    { name: "An-Nahl", arabic: "النَّحْل", number: 16 }
+  ];
   const courseProgress = Math.round((completed / 20) * 100);
 
   return (
     <main className="shell dashboard-shell">
-        <section className="dashboard-heading">
-          <div>
-            <div className="kicker">Juz 14 vocabulary</div>
-            <h1>Ready for today&apos;s study?</h1>
-            <p>Build reliable Arabic-to-English recall, one Mushaf page at a time.</p>
+        <div className="dashboard-heading">
+          <h1>Juz 14 vocabulary</h1>
+          <div className="dashboard-links">
+          <time dateTime={data.streak.today}><CalendarDays size={18} />
+            {new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(data.streak.today))}
+          </time>
+          <Link href="/insights" className="button button-secondary"><ChartNoAxesColumn size={18} /> Insights</Link>
           </div>
-        </section>
-
-        {!data && (
-          <div className="notice" role="alert">
-            Course data is unavailable. <Link href="/setup"><strong>Check setup status</strong></Link>
-          </div>
-        )}
-        {data ? <DailyStreak streak={data.streak} /> : null}
+        </div>
 
         <section className="overview-grid" aria-label="Daily learning overview">
           <div className="continue-card">
+            <SurahSeal surah={nextPage?.surahLabel} />
             <div className="continue-copy">
-              <span className="status-label"><span className="status-dot" /> Continue learning</span>
-              <h2>Unit {nextUnit}</h2>
-              <p>{nextPage?.surahLabel ?? "Juz 14"} <span aria-hidden="true">&middot;</span> Mushaf page {261 + nextUnit} <span aria-hidden="true">&middot;</span> Lesson {nextLesson}{lessonReviewDue ? " review" : ""}</p>
-              <div className="progress-block">
-                <div className="progress-label"><span>Juz progress</span><strong>{completed} of 20 units</strong></div>
-                <div className="progress-track" role="progressbar" aria-label="Juz 14 completion" aria-valuemin={0} aria-valuemax={20} aria-valuenow={completed}>
-                  <span style={{ width: `${courseProgress}%` }} />
-                </div>
-              </div>
+              <span className="lesson-reference"><BookOpenText size={18} /> Unit {nextUnit} &middot; Lesson {nextLesson}{lessonReviewDue ? " review" : ""}</span>
+              <h2 className={nextPage?.surahLabel?.includes("/") ? "combined-name" : undefined}>{nextPage?.surahLabel ?? "Juz 14"}</h2>
+              <p>Mushaf page {261 + nextUnit}{nextPage && <> &middot; {nextPage.coreWordCount} core words</>}</p>
+              <Link className="button button-light continue-button" href={continueHref}>
+                {lessonReviewDue ? "Review words" : "Start lesson"} <ArrowRight size={18} />
+              </Link>
             </div>
-            <Link className="button button-light continue-button" href={continueHref}>
-              {lessonReviewDue ? "Review words" : "Start lesson"} <ArrowRight size={18} />
-            </Link>
+            <div className="course-progress">
+              <div className="progress-track" role="progressbar" aria-label="Juz 14 completion" aria-valuemin={0} aria-valuemax={20} aria-valuenow={completed}>
+                <span style={{ width: `${courseProgress}%` }} />
+              </div>
+              <span>{completed} of 20 units</span>
+            </div>
           </div>
 
-          <div className="metric-grid">
-            <div className="metric"><span className="metric-icon xp"><Sparkles size={19} /></span><div><strong>{data?.learner.xp ?? 0}</strong><span>Total XP</span></div></div>
-            <div className="metric"><span className="metric-icon due"><RotateCcw size={19} /></span><div><strong>{data?.due ?? 0}</strong><span>Review due</span></div></div>
-            <div className="metric"><span className="metric-icon weak"><Target size={19} /></span><div><strong>{data?.weak ?? 0}</strong><span>Weak words</span></div></div>
-            <div className="metric"><span className="metric-icon mastered"><Trophy size={19} /></span><div><strong>{data?.mastered ?? 0}</strong><span>Mastered</span></div></div>
+          <div className="study-summary">
+            <DailyStreak streak={data.streak} />
+            <dl className="metric-grid">
+              <div><dt>Total XP</dt><dd>{data.learner.xp}</dd></div>
+              <div><dt>Review due</dt><dd>{data.due}</dd></div>
+              <div><dt>Weak words</dt><dd>{data.weak}</dd></div>
+              <div><dt>Mastered</dt><dd>{data.mastered}</dd></div>
+            </dl>
+            <StudyGoal />
           </div>
         </section>
 
         <section className="priority-section" aria-labelledby="priority-title">
-          <div className="section-title-row">
-            <div><span className="section-label">Study priorities</span><h2 id="priority-title">Focus where it matters</h2></div>
-          </div>
+          <h2 id="priority-title">Quick practice</h2>
           <div className="priority-grid">
             <Link className="priority-item" href="/review">
-              <span className="priority-icon review"><RotateCcw size={22} /></span>
-              <div><strong>Spaced review</strong><span>{data?.due ?? 0} words due now</span></div>
-              <ChevronRight size={19} />
+              <span className="priority-icon review"><RotateCcw size={20} /></span>
+              <div><strong>Spaced review</strong><span>{data.due} due now</span></div>
+              <ChevronRight size={18} />
             </Link>
             <Link className="priority-item" href="/repeat">
-              <span className="priority-icon repeat"><Repeat2 size={22} /></span>
-              <div><strong>Repeat rounds</strong><span>Lesson, page, or full Juz 14 loops</span></div>
-              <ChevronRight size={19} />
+              <span className="priority-icon repeat"><Repeat2 size={20} /></span>
+              <div><strong>Repeat rounds</strong><span>Lesson, page or juz</span></div>
+              <ChevronRight size={18} />
             </Link>
             <Link className="priority-item" href="/review?scope=weak-list">
-              <span className="priority-icon weak"><Target size={22} /></span>
-              <div><strong>Weak words</strong><span>Prioritize {data?.weak ?? 0} difficult words</span></div>
-              <ChevronRight size={19} />
+              <span className="priority-icon weak"><Target size={20} /></span>
+              <div><strong>Weak words</strong><span>{data.weak} to revisit</span></div>
+              <ChevronRight size={18} />
             </Link>
             <Link className="priority-item" href="/tafsir-practice">
-              <span className="priority-icon tafsir"><BookOpenText size={22} /></span>
-              <div><strong>Tafsir practice</strong><span>Explain meaning in ayah context</span></div>
-              <ChevronRight size={19} />
+              <span className="priority-icon tafsir"><BookOpenText size={20} /></span>
+              <div><strong>Tafsir practice</strong><span>Explain an ayah</span></div>
+              <ChevronRight size={18} />
             </Link>
           </div>
         </section>
@@ -106,55 +125,69 @@ export default function Dashboard({ data }: { data: DashboardData | null }) {
         <section className="learning-path" id="learning-path" aria-labelledby="path-title">
           <div className="section-title-row path-heading">
             <div>
-              <span className="section-label">Learning path</span>
-              <h2 id="path-title">Juz 14 <span aria-hidden="true">&middot;</span> 20 units</h2>
+              <h2 id="path-title">Learning path</h2>
               <p>Al-Hijr to An-Nahl <span aria-hidden="true">&middot;</span> Mushaf pages 262-281</p>
             </div>
+            {completed > 0 && completed < 20 && <a className="jump-current" href="#current-unit">Go to unit {nextUnit}</a>}
             <div className="completion-summary"><strong>{courseProgress}%</strong><span>complete</span></div>
           </div>
 
-          <div className="path-list">
-            {JUZ_14.units.map((unit) => {
-              const page = pageMap.get(unit.unitNumber);
-              const stars = page?.progress?.completed ? (page.progress.masteryStars ?? 0) : 0;
-              const previous = unit.unitNumber === 1 ? null : pageMap.get(unit.unitNumber - 1);
-              const unlocked = unit.unitNumber === 1 || Boolean(previous?.progress?.completed);
-              const status = page?.progress?.completed ? "completed" : unit.unitNumber === nextUnit ? "current" : unlocked ? "available" : "locked";
-              const unitLessonCount = lessonCountFor(page?.coreWordCount ?? 0, page?.progress?.lessonCount);
-              const unitNextLesson = nextLessonFor(page);
-              const unitReviewDue = (page?.progress?.completedLessons ?? 0) > (page?.progress?.reviewedLessons ?? 0);
-              const partialLabel = page?.progress && !page.progress.completed
-                ? unitReviewDue ? `Review lesson ${unitNextLesson}` : `Lesson ${unitNextLesson}/${unitLessonCount}`
-                : null;
-              const card = (
-                <>
-                  <span className="unit-state-icon" aria-hidden="true">
-                    {status === "completed" ? <Check size={19} /> : status === "locked" ? <LockKeyhole size={17} /> : String(unit.unitNumber).padStart(2, "0")}
-                  </span>
-                  <span className="unit-main">
-                    <span className="unit-title-row"><strong>Unit {unit.unitNumber}</strong><span>Page {unit.mushafPage}</span></span>
-                    <span className="unit-surah">{page?.surahLabel ?? "Juz 14"}</span>
-                    <span className="unit-range">{page?.verseRange ?? `Mushaf page ${unit.mushafPage}`}</span>
-                  </span>
-                  <span className="unit-end">
-                    {status === "completed" ? (
-                      <span className="unit-stars" aria-label={`${stars} of 3 mastery stars`}>
-                        {[1, 2, 3].map((value) => <Star key={value} size={16} fill={value <= stars ? "currentColor" : "none"} />)}
-                      </span>
-                    ) : (
-                      <span className={`unit-status ${status}`}>{partialLabel ?? (status === "current" ? "Current" : status === "locked" ? "Locked" : "Ready")}</span>
-                    )}
-                    {page?.coreWordCount ? <span className="unit-word-count">{page.coreWordCount} core words</span> : null}
-                  </span>
-                  {unlocked ? <ChevronRight className="unit-chevron" size={20} /> : null}
-                </>
-              );
+          <div className="chapter-path">
+            {chapters.map(chapter => {
+              const units = JUZ_14.units.filter(unit => {
+                const page = pageMap.get(unit.unitNumber);
+                // Page 267 bridges both surahs. Group each page by its opening ayah.
+                const opening = page?.verseRange?.split(":")[0];
+                if (opening === "15" || opening === "16") return chapter.number === Number(opening);
+                return chapter.number === (unit.mushafPage <= 267 ? 15 : 16);
+              });
+              return <section className="chapter" key={chapter.number}>
+                <h3><span>{chapter.name}</span><span lang="ar" dir="rtl" className="arabic">{chapter.arabic}</span></h3>
+                <div className="path-list">
+                  {units.map((unit) => {
+                    const page = pageMap.get(unit.unitNumber);
+                    const stars = page?.progress?.completed ? (page.progress.masteryStars ?? 0) : 0;
+                    const previous = unit.unitNumber === 1 ? null : pageMap.get(unit.unitNumber - 1);
+                    const unlocked = unit.unitNumber === 1 || Boolean(previous?.progress?.completed);
+                    const status = page?.progress?.completed ? "completed" : unit.unitNumber === nextUnit ? "current" : unlocked ? "available" : "locked";
+                    const unitLessonCount = lessonCountFor(page?.coreWordCount ?? 0, page?.progress?.lessonCount);
+                    const unitNextLesson = nextLessonFor(page);
+                    const unitReviewDue = (page?.progress?.completedLessons ?? 0) > (page?.progress?.reviewedLessons ?? 0);
+                    const partialLabel = page?.progress && !page.progress.completed
+                      ? unitReviewDue ? `Review lesson ${unitNextLesson}` : `Lesson ${unitNextLesson}/${unitLessonCount}`
+                      : null;
+                    const card = (
+                      <>
+                        <span className="unit-state-icon" aria-hidden="true">
+                          {status === "completed" ? <Check size={18} /> : status === "locked" ? <LockKeyhole size={17} /> : unit.unitNumber}
+                        </span>
+                        <span className="unit-main">
+                          <span className="unit-title-row"><strong>Unit {unit.unitNumber}</strong><span>Page {unit.mushafPage}</span></span>
+                          {status === "current" && <span className="progress-track" aria-label="Lessons reviewed"><span style={{ width: Math.min(100, (page?.progress?.reviewedLessons ?? 0) / unitLessonCount * 100) + "%" }} /></span>}
+                          <span className="unit-range">{page?.verseRange ?? `Mushaf page ${unit.mushafPage}`}</span>
+                        </span>
+                        <span className="unit-end">
+                          {status === "completed" ? (
+                            <span className="unit-stars" aria-label={`${stars} of 3 mastery stars`}>
+                              {[1, 2, 3].map((value) => <Star key={value} size={16} fill={value <= stars ? "currentColor" : "none"} />)}
+                            </span>
+                          ) : (
+                            <span className={`unit-status ${status}`}>{partialLabel ?? (status === "current" ? "Current" : status === "locked" ? "Locked" : "Ready")}</span>
+                          )}
+                          {page?.coreWordCount ? <span className="unit-word-count">{page.coreWordCount} core words</span> : null}
+                        </span>
+                        {unlocked ? <ChevronRight className="unit-chevron" size={20} /> : null}
+                      </>
+                    );
 
-              return unlocked ? (
-                <Link className={`path-unit ${status}`} href={`/learn/14/${unit.unitNumber}`} key={unit.unitNumber}>{card}</Link>
-              ) : (
-                <div className={`path-unit ${status}`} key={unit.unitNumber} aria-disabled="true">{card}</div>
-              );
+                    return unlocked ? (
+                      <Link id={status === "current" ? "current-unit" : undefined} className={`path-unit ${status}`} href={`/learn/14/${unit.unitNumber}`} key={unit.unitNumber}>{card}</Link>
+                    ) : (
+                      <div className={`path-unit ${status}`} key={unit.unitNumber} aria-disabled="true">{card}</div>
+                    );
+                  })}
+                </div>
+              </section>;
             })}
           </div>
         </section>

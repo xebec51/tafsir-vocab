@@ -1,3 +1,4 @@
+import { studyReport } from "../src/lib/study-report";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { normalizeArabic, courseStatusFor } from "../src/lib/arabic";
@@ -195,4 +196,16 @@ test("theme preference overrides the device setting and falls back to it when in
   assert.equal(resolveTheme("system", false), "light");
   assert.equal(resolveTheme("light", true), "light");
   assert.equal(resolveTheme("dark", false), "dark");
+});
+
+test("study reports use adjacent weeks, weighted accuracy and empty days", () => {
+  const report = studyReport([
+    { day: "2025-12-21", total: 8, correct: 4, xp: 60 },
+    { day: "2025-12-28", total: 3, correct: 3, xp: 30 },
+    { day: "2026-01-03", total: 1, correct: 0, xp: 2 }
+  ], "2026-01-03");
+  assert.equal(report.days.length, 28);
+  assert.deepEqual(report.current, { active: 2, total: 4, correct: 3, accuracy: 75, xp: 32 });
+  assert.equal(report.previous.accuracy, 50);
+  assert.equal(studyReport([], "2026-01-03").current.accuracy, null);
 });

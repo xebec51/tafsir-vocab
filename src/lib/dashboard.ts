@@ -29,35 +29,37 @@ export type DashboardData = {
 export async function getDashboardData(learnerId: string): Promise<DashboardData> {
   const now = new Date();
   const learnerPromise = ensureLearner(learnerId);
-  const [learner, pages, due, weak, mastered, streak] = await Promise.all([
+  const [learner, [pages, due, weak, mastered], streak] = await Promise.all([
     learnerPromise,
-    prisma.page.findMany({
-      where: { juzId: 14 },
-      orderBy: { unitNumber: "asc" },
-      select: {
-        unitNumber: true,
-        mushafPage: true,
-        surahLabel: true,
-        verseRange: true,
-        wordCount: true,
-        coreWordCount: true,
-        pageProgress: {
-          where: { learnerId },
-          take: 1,
-          select: {
-            masteryStars: true,
-            completed: true,
-            completedLessons: true,
-            reviewedLessons: true,
-            lessonCount: true,
-            bestAccuracy: true
+    prisma.$transaction([
+      prisma.page.findMany({
+        where: { juzId: 14 },
+        orderBy: { unitNumber: "asc" },
+        select: {
+          unitNumber: true,
+          mushafPage: true,
+          surahLabel: true,
+          verseRange: true,
+          wordCount: true,
+          coreWordCount: true,
+          pageProgress: {
+            where: { learnerId },
+            take: 1,
+            select: {
+              masteryStars: true,
+              completed: true,
+              completedLessons: true,
+              reviewedLessons: true,
+              lessonCount: true,
+              bestAccuracy: true
+            }
           }
         }
-      }
-    }),
-    prisma.wordProgress.count({ where: { learnerId, nextReviewAt: { lte: now } } }),
-    prisma.wordProgress.count({ where: { learnerId, weakReviewRequired: { gt: 0 }, weakReviewPassed: { lt: 3 } } }),
-    prisma.wordProgress.count({ where: { learnerId, masteryLevel: "MASTERED" } }),
+      }),
+      prisma.wordProgress.count({ where: { learnerId, nextReviewAt: { lte: now } } }),
+      prisma.wordProgress.count({ where: { learnerId, weakReviewRequired: { gt: 0 }, weakReviewPassed: { lt: 3 } } }),
+      prisma.wordProgress.count({ where: { learnerId, masteryLevel: "MASTERED" } }),
+    ]),
     learnerPromise.then((learner) => getDailyStreak(learnerId, learner.lastStudyDate, now))
   ]);
 

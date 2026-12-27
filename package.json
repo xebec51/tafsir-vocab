@@ -33,6 +33,7 @@
     "db:dev": "node scripts/with-env.mjs prisma migrate dev"
   },
   "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.0",
     "@prisma/client": "^6.16.2",
     "lucide-react": "^0.468.0",
     "next": "^15.5.3",
