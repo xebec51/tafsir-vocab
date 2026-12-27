@@ -160,6 +160,9 @@ def analyse(row):
 
 result = {row["location"]: analyse(row) for row in rows}
 # Individually checked exceptions and contextual notes are maintained separately.
+corrections = json.loads(Path("data/juz14/word-morphology-corrections.json").read_text(encoding="utf-8"))
+for location, correction in corrections.items():
+    result[location].update(correction)
 out = Path("data/juz14/word-morphology.json")
 out.write_text("{\n"+",\n".join("  "+json.dumps(loc)+": "+json.dumps(value,ensure_ascii=False,separators=(",",":")) for loc,value in result.items())+"\n}\n",encoding="utf8")
 print({"occurrences":len(result),"rootAnnotated":sum(bool(x["root"]) for x in result.values()),"patternCount":sum(bool(x["pattern"]) for x in result.values())})

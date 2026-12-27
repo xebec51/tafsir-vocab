@@ -1,0 +1,32 @@
+{
+  "15:3:2": {
+    "grammar": [
+      "third person masculine plural",
+      "jussive (مجزوم)",
+      "Attached pronoun: third person masculine plural.",
+      "Jussive as the response to the command ذَرْهُمْ; the final nūn is dropped."
+    ]
+  },
+  "15:3:3": {
+    "grammar": [
+      "third person masculine plural",
+      "jussive (مجزوم)",
+      "Attached pronoun: third person masculine plural.",
+      "Joined to يَأْكُلُوا۟ and therefore jussive; the final nūn is dropped."
+    ]
+  },
+  "15:7:1": {
+    "classification": "Exhortation particle",
+    "arabicClassification": "حرف تحضيض",
+    "grammar": [
+      "Read together with the following مَا as لَوْمَا, meaning “why not?”. It is not conditional here."
+    ]
+  },
+  "15:7:2": {
+    "classification": "Exhortation particle",
+    "arabicClassification": "حرف تحضيض",
+    "grammar": [
+      "Second part of لَوْمَا, meaning “why not?”. It does not negate the verb here."
+    ]
+  }
+}

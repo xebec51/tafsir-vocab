@@ -28,6 +28,10 @@ glosses, accepted equivalents and explanation notes. The grammar reference
 for each item is https://corpus.quran.com/wordmorphology.jsp?location=(SURAH:AYAH:WORD).
 Original API glosses remain available in the database.
 
+`word-morphology-corrections.json` holds checked corrections to labels derived from
+the corpus. `scripts/build-word-explanations.py` applies them to
+`word-morphology.json`, so regeneration keeps them.
+
 To regenerate the risk index, export the dedicated database with
 `node scripts/with-env.mjs tsx scripts/export-context-audit.ts test-results/context-audit-input.json`
 (or invoke the local tsx CLI), and run

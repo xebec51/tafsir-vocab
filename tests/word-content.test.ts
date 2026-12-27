@@ -4,6 +4,7 @@ import { gradeFrozenWordAnswer, resolveWordBreakdownContent, resolveWordQuizCont
 import { getQuizContext, safeWordDistractor, unambiguousMatchingBatches, verseWordParts, wordChoicePool } from "../src/lib/contextual-quiz";
 import risk from "../data/juz14/word-context-risk.json";
 import morphology from "../data/juz14/word-morphology.json";
+import morphologyCorrections from "../data/juz14/word-morphology-corrections.json";
 import { getQuranMorph, getWordNumberForms, wordMorphology, relatedWordLocations, specificWordExplanations } from "../src/lib/word-explanations";
 
 const lexeme = { englishPrimary: "the path", englishAlternatives: '["a road"]', indonesian: "jalan" };
@@ -170,4 +171,13 @@ test("Qabas-verified singular headword fills previously missing nominal forms", 
   assert.equal(angels.singular[0].source, "https://sina.birzeit.edu/qabas/lemma/202002750");
   assert.ok(angels.dual.some(form => form.location === "2:102:20"));
   assert.ok(angels.plural.length);
+});
+
+test("checked grammar corrections are applied to the learner morphology", () => {
+  const words = morphology as Record<string, Record<string, unknown>>;
+  for (const [location, correction] of Object.entries(morphologyCorrections)) {
+    for (const [field, value] of Object.entries(correction)) assert.deepEqual(words[location][field], value, location);
+  }
+  assert.ok(morphology["15:3:2"].grammar.includes("jussive (مجزوم)"));
+  assert.equal(morphology["15:7:2"].classification, "Exhortation particle");
 });
