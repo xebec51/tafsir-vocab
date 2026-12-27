@@ -1,5 +1,6 @@
 "use client";
 
+import { CardView } from "./Flashcards";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -70,7 +71,13 @@ function VocabularyEditor({ rows, onChange }: { rows: TafsirVocabularyInput[]; o
 function VocabularyReading({ rows }: { rows: TafsirVocabularyInput[] }) {
   const visible = rows.filter((row) => row.arabicWord || row.meaning);
   if (!visible.length) return <p className="notes-empty">No vocabulary has been selected yet.</p>;
-  return <div className="notes-vocabulary-grid">{visible.map((row, index) => <div className="notes-vocabulary-item" key={`${row.arabicWord}-${index}`}><div><span className="arabic-small" dir="rtl" lang="ar">{row.arabicWord}</span><strong>{row.meaning}</strong></div><span>{[row.transliteration, row.root ? `Root ${row.root}` : ""].filter(Boolean).join(" · ")}</span>{row.explanation ? <p>{row.explanation}</p> : null}</div>)}</div>;
+  const cards = visible.flatMap((row, index) => row.arabicWord.trim() && row.meaning.trim() ? [{
+    id: String(index), reference: "Tafsir vocabulary", arabic: row.arabicWord, english: row.meaning,
+    root: row.root, note: row.explanation
+  }] : []);
+  return <CardView words={cards}>
+    <div className="notes-vocabulary-grid">{visible.map((row, index) => <div className="notes-vocabulary-item" key={`${row.arabicWord}-${index}`}><div><span className="arabic-small" dir="rtl" lang="ar">{row.arabicWord}</span><strong>{row.meaning}</strong></div><span>{[row.transliteration, row.root ? `Root ${row.root}` : ""].filter(Boolean).join(" · ")}</span>{row.explanation ? <p>{row.explanation}</p> : null}</div>)}</div>
+  </CardView>;
 }
 
 function CompetitionMode({ document, randomHref, randomLabel = "Random ayah" }: { document: TafsirDocument; randomHref: string; randomLabel?: string }) {

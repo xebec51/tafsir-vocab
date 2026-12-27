@@ -1,5 +1,6 @@
 "use client";
 
+import { CardView } from "./Flashcards";
 import WordBookmark from "@/components/WordBookmark";
 
 import Link from "next/link";
@@ -53,6 +54,7 @@ export default function TafsirPractice() {
   }
 
   return (
+    <CardView words={words} label="Explain" context>
     <div className="exercise-card tafsir-card">
       <div className="tafsir-round">
         <span><ClipboardCheck size={17} /> Competition drill</span>
@@ -82,5 +84,6 @@ export default function TafsirPractice() {
       )}
       {saveError ? <div className="notice notice-error" role="alert">{saveError}</div> : null}
     </div>
+    </CardView>
   );
 }

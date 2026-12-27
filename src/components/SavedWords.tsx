@@ -3,12 +3,13 @@ import { prisma } from "@/lib/prisma";
 import { getLearnerId } from "@/lib/session";
 import { getCourseDistractorWords, type CourseWord } from "@/lib/course";
 import { resolveWordQuizContent } from "@/lib/word-content";
+import ReviewOptions from "./ReviewOptions";
 import BookmarkPractice from "./BookmarkPractice";
 import CopyBookmarks from "./CopyBookmarks";
 import WordBookmark from "./WordBookmark";
 import WordExplanation from "./WordExplanation";
 
-export default async function SavedWords({ page, round }: { page: number; round: number }) {
+export default async function SavedWords({ page, round, cards }: { page: number; round: number; cards: boolean }) {
   const learnerId = await getLearnerId();
   const rows = await prisma.wordBookmark.findMany({
     where: { learnerId, occurrence: { page: { juzId: 14 } } },
@@ -34,19 +35,28 @@ export default async function SavedWords({ page, round }: { page: number; round:
   const pages = [...groups.keys()];
   const visible = groups.has(page) ? [page] : pages;
   const href = "/review?scope=saved" + (groups.has(page) ? "&page=" + page : "");
-  // The review engine keys questions by lexeme. Keep repeated occurrences in separate rounds.
-  const rounds: CourseWord[][] = [];
-  for (const index of visible) {
-    for (const word of groups.get(index)!) {
-      const batch = rounds.find(items => items.length < 100 && !items.some(item => item.lexemeId === word.lexemeId));
-      if (batch) batch.push(word);
-      else rounds.push([word]);
+  const selected = visible.flatMap(index => groups.get(index)!);
+  const quizHref = href + "&round=1";
+  if ((round === 1 || cards) && selected.length) {
+    // Only quizzes key questions by lexeme. Cards preserve each bookmarked ayah.
+    const rounds: CourseWord[][] = [];
+    if (!cards) {
+      for (const word of selected) {
+        const batch = rounds.find(items => items.length < 100 && !items.some(item => item.lexemeId === word.lexemeId));
+        if (batch) batch.push(word);
+        else rounds.push([word]);
+      }
     }
+    return <>
+      <div className="bookmark-heading">
+        <h1>{groups.has(page) ? "Page " + page + " bookmarks" : "All bookmarks"}</h1>
+        <Link className="button button-secondary" prefetch={false} href={href}>Back to bookmarks</Link>
+      </div>
+      <ReviewOptions words={selected} cards={cards} href={quizHref}>
+        {!cards && <BookmarkPractice key={href} rounds={rounds} distractors={await getCourseDistractorWords(learnerId, 40)} />}
+      </ReviewOptions>
+    </>;
   }
-  if (round === 1 && rounds.length) return <>
-    <Link className="button button-secondary" href={href}>Back to bookmarks</Link>
-    <BookmarkPractice key={href} rounds={rounds} distractors={await getCourseDistractorWords(learnerId, 40)} />
-  </>;
 
   const exportRows = rows.map(({ occurrence }) => {
     const { english, indonesian } = resolveWordQuizContent(occurrence, occurrence.lexeme);
@@ -65,9 +75,10 @@ export default async function SavedWords({ page, round }: { page: number; round:
         {pages.map(index => <Link key={index} className={page === index ? "active" : ""}
           href={"/review?scope=saved&page=" + index}>Page {index}<span>{groups.get(index)!.length} saved</span></Link>)}
       </nav>
-      <Link href={href + "&round=1"} className="button button-primary" prefetch={false}>
-        Review bookmarks ({visible.reduce((count, index) => count + groups.get(index)!.length, 0)})
-      </Link>
+      <div className="toolbar bookmark-actions">
+        <Link href={quizHref} className="button button-primary" prefetch={false}>Review bookmarks ({selected.length})</Link>
+        <Link href={quizHref + "&view=cards"} className="button button-secondary" prefetch={false}>Flashcards ({selected.length})</Link>
+      </div>
       <div className="bookmark-list">{visible.map(index => <section key={index} className="ayah-card">
         <div className="bookmark-heading">
           <h2>Page {index}</h2>

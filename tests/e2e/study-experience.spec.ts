@@ -63,7 +63,9 @@ test("flashcards, keyboard quiz and results without writing learner attempts", a
   await expect(page.locator(".result-card")).toBeVisible();
   await expect(page.locator(".result-gains")).toContainText("+" + (words.length * 4 + 1) * 10 + " XP");
   await page.locator(".mistake-list summary").click();
-  await expect(page.locator(".mistake-list > div")).toHaveCount(1);
+  await expect(page.locator(".mistake-list > .mistake-row")).toHaveCount(1);
+  await button("Flashcards").click();
+  await expect(page.locator(".mistake-list .deck-tools")).toContainText("1 of 1");
 });
 
 test("streak history opens from Learn and Insights for a new learner", async ({ page }) => {

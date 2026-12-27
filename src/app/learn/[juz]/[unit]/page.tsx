@@ -30,10 +30,11 @@ export default async function UnitPage({ params, searchParams }: { params: Promi
   const reviewedLessons = Math.min(completedLessons, savedProgress?.reviewedLessons ?? 0);
   const reviewDue = completedLessons > reviewedLessons;
   const accessibleLesson = maxAccessibleLesson(lessonCount, completedLessons, reviewedLessons, savedProgress?.completed ?? false);
+  const pageCards = `/repeat?scope=unit&unit=${unitNumber}&view=cards`;
   const primaryHref = reviewDue
     ? `/repeat?scope=checkpoint&unit=${unitNumber}&lesson=${completedLessons}`
     : savedProgress?.completed
-      ? `/repeat?scope=lesson&unit=${unitNumber}&lesson=${lessonCount}`
+      ? pageCards
       : `/learn/14/${unitNumber}?lesson=${accessibleLesson}`;
 
   if (!lessonParam) {
@@ -52,7 +53,8 @@ export default async function UnitPage({ params, searchParams }: { params: Promi
           </section>
 
           <div className="toolbar lesson-toolbar">
-            <Link className="button button-primary" href={primaryHref}>{reviewDue || savedProgress?.completed ? <Repeat2 size={18} /> : <Play size={18} />} {reviewDue ? `Review lesson ${completedLessons}` : savedProgress?.completed ? "Repeat final lesson" : completedLessons ? "Continue learning" : "Start lesson 1"}</Link>
+            <Link className="button button-primary" href={primaryHref}>{reviewDue ? <Repeat2 size={18} /> : savedProgress?.completed ? <Layers3 size={18} /> : <Play size={18} />} {reviewDue ? `Review lesson ${completedLessons}` : savedProgress?.completed ? "Page flashcards" : completedLessons ? "Continue learning" : "Start lesson 1"}</Link>
+            {primaryHref !== pageCards && <Link className="button button-secondary" href={pageCards}><Layers3 size={18} /> Page flashcards</Link>}
             <Link className="button button-secondary" href={`/repeat?scope=unit&unit=${unitNumber}`}><Repeat2 size={18} /> Review page</Link>
           </div>
 

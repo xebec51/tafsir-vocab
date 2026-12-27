@@ -36,7 +36,10 @@ export default function WeakWords() {
       <div className="weak-summary">
         <span className="priority-icon weak"><Target size={22} /></span>
         <div><strong>{words.length} words need attention</strong><span>Each needs three correct weak-focus recalls to recover.</span></div>
-        <Link className="button button-secondary" href="/review?scope=weak">Start weak focus <ArrowRight size={17} /></Link>
+        <div className="weak-actions">
+          <Link className="button button-secondary" href="/review?scope=weak">Start weak focus <ArrowRight size={17} /></Link>
+          <Link className="button button-secondary" href="/review?scope=weak&view=cards">Flashcards</Link>
+        </div>
       </div>
       <div className="weak-list">
         {words.map((word, index) => {

@@ -167,7 +167,7 @@ export function lessonSlice<T>(words: T[], lesson: number, size = 6) {
   };
 }
 
-export async function getReviewWords(learnerId: string, limit = 20) {
+export async function getReviewWords(learnerId: string, limit: number | null = 20) {
   const now = new Date();
   const rows = await prisma.wordProgress.findMany({
     where: {
@@ -182,7 +182,7 @@ export async function getReviewWords(learnerId: string, limit = 20) {
       lexeme: { include: reviewOccurrenceInclude(learnerId) }
     },
     orderBy: [{ nextReviewAt: "asc" }, { wrongCount: "desc" }],
-    take: limit
+    take: limit ?? undefined
   });
 
   return rows.flatMap((row) => {
@@ -208,7 +208,7 @@ export async function getReviewWords(learnerId: string, limit = 20) {
   });
 }
 
-export async function getWeakReviewWords(learnerId: string, limit = 30) {
+export async function getWeakReviewWords(learnerId: string, limit: number | null = 30) {
   const rows = await prisma.wordProgress.findMany({
     where: {
       learnerId,
@@ -218,7 +218,7 @@ export async function getWeakReviewWords(learnerId: string, limit = 30) {
     include: { lexeme: { include: reviewOccurrenceInclude(learnerId, true) } },
     orderBy: [{ weakReviewPassed: "asc" }, { wrongCount: "desc" }]
   });
-  return rows.filter((row) => row.weakReviewPassed < row.weakReviewRequired).slice(0, limit).flatMap((row) => {
+  return rows.filter((row) => row.weakReviewPassed < row.weakReviewRequired).slice(0, limit ?? undefined).flatMap((row) => {
     const occurrence = row.lexeme.attempts[0]?.occurrence ?? row.lexeme.occurrences[0];
     if (!occurrence || !resolveWordQuizContent(occurrence, row.lexeme).english) return [];
     return [{

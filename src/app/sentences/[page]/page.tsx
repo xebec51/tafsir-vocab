@@ -1,3 +1,4 @@
+import SentenceCards from "@/components/SentenceCards";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Target } from "lucide-react";
@@ -17,7 +18,9 @@ export default async function SentencePage({ params }: { params: Promise<{ page:
   const ready = page.sentenceSegments.filter((segment) => segment.curationStatus === "READY");
   return <main className="shell narrow-shell"><Link className="sentence-back" href="/sentences"><ArrowLeft size={17} /> All Mushaf pages</Link><section className="page-heading"><div><div className="kicker">Sentence Translation · Juz 14</div><h1>Page {number} — {page.surahLabel ?? "Juz 14"}</h1><p>{page.verseRange} · {ready.length} sentence groups</p></div></section>
     {ready.length ? <section className="sentence-page-actions"><SentencePracticeLauncher page={number} label="Practice this page" listening={ready.every((segment) => segment.audioVerified)} /><Link href={`/sentences/weak?page=${number}`} className="button button-secondary"><Target size={17} /> Review weak sentences</Link></section> : <div className="notice">Sentence material is pending source import and curation.</div>}
-    <div className="sentence-group-list">{page.sentenceSegments.map((segment) => {
+
+    <SentenceCards segments={ready}>
+      <div className="sentence-group-list">{page.sentenceSegments.map((segment) => {
       const progress = segment.progresses[0];
       const status = sentenceStatus(progress);
       const total = (progress?.correctCount ?? 0) + (progress?.wrongCount ?? 0);
@@ -32,5 +35,6 @@ export default async function SentencePage({ params }: { params: Promise<{ page:
         {segment.curationStatus === "READY" ? <SentencePracticeLauncher page={number} segmentId={segment.id} label="Practice this sentence" listening={segment.audioVerified} compact /> : null}
       </article>;
     })}</div>
+    </SentenceCards>
   </main>;
 }

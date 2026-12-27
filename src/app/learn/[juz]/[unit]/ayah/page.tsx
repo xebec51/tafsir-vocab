@@ -1,3 +1,4 @@
+import { CardView } from "@/components/Flashcards";
 import WordBookmark from "@/components/WordBookmark";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -73,6 +74,7 @@ export default async function LessonAyahPage({ params, searchParams }: { params:
           <Link className="button button-secondary" href={`/learn/14/${unitNumber}?lesson=${lesson.lesson}`}>Back to lesson</Link>
         </div>
 
+        <CardView key={lesson.lesson} words={lesson.words} label="Ayah context" context>
         <section className="ayah-lesson-list" aria-label="Lesson vocabulary inside ayah context">
           {groups.map((group) => (
             <article className="ayah-card" key={group.verseKey}>
@@ -93,6 +95,7 @@ export default async function LessonAyahPage({ params, searchParams }: { params:
             </article>
           ))}
         </section>
+        </CardView>
     </main>
   );
 }

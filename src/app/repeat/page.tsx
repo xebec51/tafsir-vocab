@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookMarked, BookOpen, BookOpenCheck, Layers3, Repeat2, Shuffle } from "lucide-react";
 import ExerciseSession from "@/components/ExerciseSession";
+import ReviewOptions from "@/components/ReviewOptions";
 import ReviewSession from "@/components/ReviewSession";
 import { getCourseDistractorWords, getJuzCourseWords, getUnitCourse, lessonSlice, type CourseWord } from "@/lib/course";
 import { wordChoicePool } from "@/lib/contextual-quiz";
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
 
 type RepeatSearchParams = {
   scope?: string;
+  view?: string;
   unit?: string;
   lesson?: string;
 };
@@ -117,6 +119,7 @@ async function RepeatHub({ learnerId }: { learnerId: string }) {
                 </span>
                 <span className="repeat-actions">
                   <Link className="mini-button" href={`/repeat?scope=unit&unit=${unit.unitNumber}`}>Review page</Link>
+                  <Link className="mini-button" href={`/repeat?scope=unit&unit=${unit.unitNumber}&view=cards`}>Flashcards</Link>
                   {(progress?.completedLessons ?? 0) > (progress?.reviewedLessons ?? 0) ? <Link className="mini-button" href={`/repeat?scope=checkpoint&unit=${unit.unitNumber}&lesson=${progress?.completedLessons ?? 1}`}>Review due</Link> : null}
                   <Link className="mini-button" href={`/repeat?scope=lesson&unit=${unit.unitNumber}&lesson=${Math.min(lessonCount, Math.max(1, progress?.completedLessons ?? 1))}`}>Repeat lesson</Link>
                 </span>
@@ -174,17 +177,20 @@ export default async function RepeatPage({ searchParams }: { searchParams: Promi
     if (!Number.isInteger(unitNumber) || unitNumber < 1 || unitNumber > 20) notFound();
     const course = await getUnitCourse(unitNumber, learnerId);
     if (!course) notFound();
-    const distractors = course.words.some((word) => wordChoicePool(word, course.words, "en").length < 3) ? await getCourseDistractorWords(learnerId, 40) : [];
+    const cards = query.view === "cards";
+    const distractors = !cards && course.words.some((word) => wordChoicePool(word, course.words, "en").length < 3) ? await getCourseDistractorWords(learnerId, 40) : [];
     return (
       <main className="shell narrow-shell lesson-shell">
         <section className="unit-heading">
           <div className="unit-heading-main">
             <span className="page-heading-icon"><BookOpenCheck size={22} /></span>
-            <div><div className="kicker">Page review</div><h1>Review Mushaf page {course.page.mushafPage}</h1><p>{course.page.surahLabel ?? "Juz 14"} &middot; {course.page.verseRange ?? `Unit ${unitNumber}`} &middot; {course.words.length} vocabulary words</p></div>
+            <div><div className="kicker">Page review</div><h1>Mushaf page {course.page.mushafPage}</h1><p>{course.page.surahLabel ?? "Juz 14"} &middot; {course.page.verseRange ?? `Unit ${unitNumber}`} &middot; {course.words.length} vocabulary words</p></div>
           </div>
           <Link className="button button-secondary" href="/repeat">Review center</Link>
         </section>
-        <ReviewSession words={course.words} distractors={distractors} mode="page" />
+        <ReviewOptions words={course.words} cards={cards} href={`/repeat?scope=unit&unit=${unitNumber}`}>
+          <ReviewSession key={unitNumber} words={course.words} distractors={distractors} mode="page" />
+        </ReviewOptions>
       </main>
     );
   } else if (scope === "all") {
@@ -208,7 +214,7 @@ export default async function RepeatPage({ searchParams }: { searchParams: Promi
           </div>
           <Link className="button button-secondary" href="/repeat">Repeat center</Link>
         </section>
-        <ExerciseSession
+        <ExerciseSession key={scope + "-" + unitNumber + "-" + lessonNumber}
           words={words}
           distractorWords={[...words, ...extraDistractors]}
           unitNumber={unitNumber}

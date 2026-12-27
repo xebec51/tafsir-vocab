@@ -20,7 +20,7 @@ export function StudyTimer() {
   const pathname = usePathname();
   const account = useAccount();
   useEffect(() => {
-    if (account === null || !/^\/(learn|repeat|review|sentences|tafsir-practice|tafsir-notes|weak-words)(\/|$)/.test(pathname)) return;
+    if (account === null || !/^\/(insights|learn|repeat|review|sentences|tafsir-practice|tafsir-notes|weak-words)(\/|$)/.test(pathname)) return;
     const user = account ? account.id : "guest";
     let last = Date.now();
     const active = () => { last = Date.now(); };
@@ -28,8 +28,9 @@ export function StudyTimer() {
     events.forEach(type => window.addEventListener(type, active, true));
     const id = window.setInterval(() => {
       if (document.hidden || !document.hasFocus() || Date.now() - last > 90000) return;
-      if (!document.querySelector(".lesson-stack, .exercise-card, .notes-sections, .competition-workspace, .memorization-sheet, .sentence-group, .ayah-word-chip, .practice-shell")) return;
-      if (document.querySelector(".result-card, .empty-state")) return;
+      const activeDeck = document.querySelector(".deck")?.getClientRects().length;
+      if (!activeDeck && !document.querySelector(".lesson-stack, .exercise-card, .notes-sections, .competition-workspace, .memorization-sheet, .sentence-group, .ayah-word-chip, .practice-shell")) return;
+      if (!activeDeck && document.querySelector(".result-card, .empty-state, .deck-finished")) return;
       const key = timeKey(user);
       try {
         localStorage.setItem(key, String(readSeconds(key) + 1));

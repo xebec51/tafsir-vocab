@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, Award, Check, ChevronRight } from "lucide-react";
+import { CardView } from "@/components/Flashcards";
 import StudyGoal from "@/components/StudyGoal";
 import { getInsights } from "@/lib/insights";
 import { getLearnerId } from "@/lib/session";
@@ -19,6 +20,10 @@ function Meter({ name, value, max, label }: { name: string; value: number; max: 
 export default async function Insights() {
   const data = await getInsights(await getLearnerId());
   const { days, current, previous, levels, best, streak, hardest, units } = data;
+  const missedCards = hardest.flatMap(({ lexemeId, lexeme, wrongCount }) => lexeme.englishPrimary ? [{
+    id: String(lexemeId), reference: "Most missed words", arabic: lexeme.arabicDisplay,
+    english: lexeme.englishPrimary, note: wrongCount + (wrongCount === 1 ? " mistake" : " mistakes")
+  }] : []);
   const total = levels.reduce((sum, row) => sum + row._count, 0);
   const mastered = levels.find(row => row.masteryLevel === "MASTERED")?._count ?? 0;
   const achievements = [
@@ -96,10 +101,12 @@ export default async function Insights() {
       <section className="report-panel">
         <h2>Most missed words</h2>
         {hardest.length === 0 && <p className="helper">Words you miss in practice will appear here.</p>}
-        {hardest.map(word => <div key={word.lexemeId} className="missed-row">
-          <span className="arabic" lang="ar" dir="rtl">{word.lexeme.arabicDisplay}</span>
-          <span>{word.lexeme.englishPrimary}</span><small>{word.wrongCount} missed</small>
-        </div>)}
+        <CardView words={missedCards}>
+          {hardest.map(word => <div key={word.lexemeId} className="missed-row">
+            <span className="arabic" lang="ar" dir="rtl">{word.lexeme.arabicDisplay}</span>
+            <span>{word.lexeme.englishPrimary}</span><small>{word.wrongCount} missed</small>
+          </div>)}
+        </CardView>
         <Link className="sentence-subnav-link" href="/review?scope=weak-list">Review weak words <ChevronRight size={16} /></Link>
       </section>
       <section className="report-panel bests">

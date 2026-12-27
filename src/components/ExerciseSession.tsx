@@ -2,7 +2,7 @@
 
 import WordBookmark from "@/components/WordBookmark";
 
-import Flashcards from "./Flashcards";
+import Flashcards, { CardView } from "./Flashcards";
 import StudyGoal from "./StudyGoal";
 import { usePreferences } from "./StudyPreferences";
 import FocusControl, { type FocusState } from "./FocusControl";
@@ -288,7 +288,7 @@ export default function ExerciseSession({
           <button type="button" aria-pressed={prefs.view === "list"} onClick={() => update({view: "list"})}>List</button>
           <button type="button" aria-pressed={prefs.view === "cards"} onClick={() => update({view: "cards"})}>Flashcards</button>
         </div>
-        {prefs.view === "cards" ? <Flashcards words={words} /> : <div className="learn-grid">
+        {prefs.view === "cards" ? <Flashcards words={words} finish={<p>Continue to the exercise below to record your progress.</p>} /> : <div className="learn-grid">
           {words.map((word) => (
             <article className="vocab-card" key={word.lexemeId}>
               <div className="bookmark-row"><span className="verse-tag">Ayah {word.verseKey}</span><WordBookmark id={word.occurrenceId} /></div>
@@ -320,6 +320,7 @@ export default function ExerciseSession({
 
   if (stage === "done") {
     const missed = new Set(pendingAttempts.current.filter(item => !item.correct).map(item => item.lexemeId));
+    const missedWords = words.filter(word => missed.has(word.lexemeId));
     const accuracy = sessionScore;
     const stars = accuracy >= 90 ? 3 : accuracy >= 75 ? 2 : accuracy >= 60 ? 1 : 0;
     return (
@@ -332,9 +333,11 @@ export default function ExerciseSession({
         <StudyGoal />
         {missed.size > 0 && <details className="mistake-list">
           <summary>Review mistakes ({missed.size})</summary>
-          {words.filter(word => missed.has(word.lexemeId)).map(word =>
-            <div key={word.occurrenceId}><span className="arabic" lang="ar" dir="rtl">{word.arabic}</span>
-              <span>{word.english}</span><WordPronunciation word={word} language="ar" /></div>)}
+          <CardView words={missedWords}>
+            {missedWords.map(word =>
+              <div className="mistake-row" key={word.occurrenceId}><span className="arabic" lang="ar" dir="rtl">{word.arabic}</span>
+                <span>{word.english}</span><WordPronunciation word={word} language="ar" /></div>)}
+          </CardView>
         </details>}
         <p>{isCheckpoint ? (lessonPassed ? "The next lesson is now unlocked." : "Complete every prompt to unlock the next lesson.") : isRepeat ? "This round updated your recall history and review schedule." : requiresReview && lessonPassed ? "Review every word once more to unlock the next lesson." : "Every word is now in your spaced-review schedule."}</p>
         <div className="toolbar centered">

@@ -8,8 +8,8 @@
 .preference-panel fieldset { border: 0; border-top: 1px solid var(--line); margin: 16px 0; padding: 8px 0 0; }
 .preference-panel legend { color: var(--ink-soft); font-size: 14px; padding: 0 12px 0 0; font-weight: 600; }
 .switch-row { display: flex; flex-wrap: wrap; gap: 4px; border-radius: 12px; padding: 4px; background: var(--control); }
-.switch-row button { flex: 1; border: 0; padding: 8px; border-radius: 8px; color: var(--ink-soft); background: transparent; font-size: 14px; min-height: 40px; font-weight: 500; }
-.switch-row button[aria-pressed=true] { color: var(--primary-strong); background: var(--surface-raised); box-shadow: var(--shadow-sm); font-weight: 600; }
+.switch-row button, .switch-row a { flex: 1; border: 0; padding: 8px; border-radius: 8px; color: var(--ink-soft); background: transparent; font-size: 14px; min-height: 40px; font-weight: 500; }
+.switch-row button[aria-pressed=true], .switch-row a[aria-current=page] { color: var(--primary-strong); background: var(--surface-raised); box-shadow: var(--shadow-sm); font-weight: 600; }
 .reading-sample { display: flex; justify-content: space-evenly; align-items: center; background: var(--primary-tint); padding: 16px; border-radius: 12px; margin-bottom: 16px; }
 .reading-sample .arabic, .flash-content > span > .arabic { font-size: calc(32px * var(--arabic-scale)); line-height: 2; }
 .arabic-word { font-size: calc(46px * var(--arabic-scale)); }
@@ -48,7 +48,8 @@
 .lesson-stack:has(.deck) .lesson-continue { position: static; }
 .deck > .helper { margin: 12px 0 0; text-align: center; }
 .deck-finished { padding-block: 40px; }
-.deck-finished svg { color: var(--primary); }
+.deck-finished > svg { color: var(--primary); }
+.deck-finished .toolbar { margin-block: 16px; }
 .deck-finished p { margin-block: 12px; }
 @media (prefers-reduced-motion: no-preference) {
   .flash-content { animation: reveal-card .28s var(--ease-study); }
@@ -88,8 +89,8 @@ main:has(.focus-control[aria-pressed=true]) { padding-block: 12px; max-width: 82
 .result-gains strong { color: var(--primary-strong); }
 .mistake-list, .result-card .study-goal { max-width: 480px; margin: 20px auto; text-align: left; }
 .mistake-list summary { cursor: pointer; font-weight: 600; color: var(--primary-strong); }
-.mistake-list > div, .missed-row { display: grid; align-items: center; gap: 16px; grid-template-columns: 1fr 1.5fr auto; padding-block: 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-.mistake-list .arabic, .missed-row .arabic { font-size: calc(24px * var(--arabic-scale)); line-height: 2; }
+.mistake-list > .mistake-row, .missed-row { display: grid; align-items: center; gap: 16px; grid-template-columns: 1fr 1.5fr auto; padding-block: 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.mistake-row .arabic, .missed-row .arabic { font-size: calc(24px * var(--arabic-scale)); line-height: 2; }
 
 /* Course map */
 .dashboard-links { gap: 20px; }
@@ -196,3 +197,22 @@ main:has(.focus-control[aria-pressed=true]) { padding-block: 12px; max-width: 82
 
 .bests { grid-column: 1 / -1; }
 @media (min-width: 901px) { .achievements { grid-template-columns: repeat(3, 1fr); } }
+
+/* Shared review decks */
+.card-options { margin: 16px auto; }
+.card-options a { display: grid; place-items: center; }
+.review-options:has(.review-card[data-started=true], .focus-control[aria-pressed=true], .result-card) > nav { display: none; }
+.deck-progress { margin-top: 8px; height: 4px; }
+.deck-progress > span { transform-origin: left; transition: transform .24s var(--ease-study); }
+.flash-content.flash-text > .arabic { font-size: calc(clamp(28px, 6vw, 36px) * var(--arabic-scale)); line-height: 2.1; }
+.flash-content.flash-text .meaning { font-weight: 500; }
+.flashcard .context-box { margin-block: 8px; }
+.weak-summary .weak-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.bookmark-actions .button, .weak-actions .button { font-size: 14px; }
+.mistake-list .deck { text-align: center; }
+.deck .verse-tag { white-space: normal; text-align: left; }
+@media (max-width: 720px) {
+  .weak-actions { grid-column: 1 / -1; }
+  .weak-actions .button, .bookmark-actions .button { flex: 1 1 auto; }
+  .flash-content.flash-text .meaning { font-size: calc(17px * var(--translation-scale)); }
+}
