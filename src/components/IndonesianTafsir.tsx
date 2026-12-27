@@ -3,10 +3,12 @@
 import { useRef, useState } from "react";
 import type { IndonesianTafsir as TafsirData } from "@/lib/indonesian-tafsir";
 
-/** Isolates Arabic runs so right-to-left quotations stay in place inside Indonesian text. */
+const ARABIC_RUN = /([\u0600-\u06FF](?:[\u0600-\u06FF\s]*[\u0600-\u06FF])?|[\uFD3E\uFD3F])/;
+
+/** Isolates Arabic runs. The source orders ornate brackets for left-to-right text, so they stay outside the runs. */
 function TafsirText({ text }: { text: string }) {
-  return <p className="tafsir-text">{text.split(/([\u0600-\u06FF\uFD3E\uFD3F](?:[\u0600-\u06FF\uFD3E\uFD3F\s]*[\u0600-\u06FF\uFD3E\uFD3F])?)/).map((part, index) => index % 2
-    ? <bdi className="inline-arabic" lang="ar" dir="rtl" key={index}>{part}</bdi> : part)}</p>;
+  return <p className="tafsir-text">{text.split(ARABIC_RUN).map((part, index) => index % 2
+    ? <bdi className="inline-arabic" lang="ar" dir={/[\uFD3E\uFD3F]/.test(part) ? "ltr" : "rtl"} key={index}>{part}</bdi> : part)}</p>;
 }
 
 export default function IndonesianTafsir({ surah, ayah }: { surah: number; ayah: number }) {
