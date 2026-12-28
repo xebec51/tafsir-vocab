@@ -1,6 +1,7 @@
 "use client";
 
 import ThemeToggle from "./ThemeToggle";
+import { SearchButton } from "@/components/CourseSearch";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -71,6 +72,7 @@ export default function AppHeader() {
         </nav>
 
         <div className="header-actions">
+          <SearchButton compact />
           {account && account.role === "ADMIN" ? <Link className="nav-item" href="/admin/materials">Edit material</Link> : null}
           {account === null ? <span className="account-loading" aria-label="Loading account" /> : account ? (
             <div className="account-chip"><span className="account-avatar"><UserRound size={16} /></span><span>{account.displayName}</span><button type="button" onClick={() => void logout()} aria-label="Log out" title="Log out"><LogOut size={17} /></button></div>

@@ -1,3 +1,4 @@
+import { lessonOccurrences } from "./lesson-words";
 import { prisma } from "@/lib/prisma";
 import { resolveWordQuizContent } from "@/lib/word-content";
 import type { Prisma } from "@prisma/client";
@@ -99,13 +100,10 @@ export async function getUnitCourse(unitNumber: number, learnerId: string) {
   if (!page) return null;
 
   const { occurrences, ...pageData } = page;
-  const seen = new Set<number>();
-  const words: CourseWord[] = [];
-  for (const occurrence of occurrences) {
+  const words: CourseWord[] = lessonOccurrences(occurrences).map(occurrence => {
     const lexeme = occurrence.lexeme;
-    if (seen.has(lexeme.id) || (!lexeme.englishPrimary && !occurrence.curatedEnglish)) continue;
-    seen.add(lexeme.id);
-    words.push({
+    const content = resolveWordQuizContent(occurrence, lexeme);
+    return {
       lexemeId: lexeme.id,
       occurrenceId: occurrence.id,
       location: occurrence.location,
@@ -115,17 +113,15 @@ export async function getUnitCourse(unitNumber: number, learnerId: string) {
       root: lexeme.root,
       partOfSpeech: lexeme.partOfSpeech,
       transliteration: occurrence.transliteration,
-      ...resolveWordQuizContent(occurrence, lexeme),
-      english: resolveWordQuizContent(occurrence, lexeme).english!,
+      ...content,
+      english: content.english!,
       contextArabic: occurrence.contextArabic,
       audioUrl: occurrence.audioUrl,
       courseStatus: lexeme.courseStatus,
       masteryLevel: lexeme.progresses[0]?.masteryLevel ?? "NEW"
-    });
-  }
-
-  const core = words.filter((word) => word.courseStatus === "CORE");
-  return { page: pageData, words: core.length >= 4 ? core : words };
+    };
+  });
+  return { page: pageData, words };
 }
 
 export async function getUnitOverview(unitNumber: number, learnerId: string) {

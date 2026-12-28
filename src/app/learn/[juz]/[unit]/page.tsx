@@ -1,3 +1,4 @@
+import { SearchButton } from "@/components/CourseSearch";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { BookOpen, BookOpenText, Check, ChevronRight, Layers3, LockKeyhole, Play, Repeat2 } from "lucide-react";
@@ -52,6 +53,7 @@ export default async function UnitPage({ params, searchParams }: { params: Promi
             <div className="page-pill"><Layers3 size={16} /> {reviewedLessons} of {lessonCount} reviewed</div>
           </section>
 
+          <SearchButton unit={unitNumber} />
           <div className="toolbar lesson-toolbar">
             <Link className="button button-primary" href={primaryHref}>{reviewDue ? <Repeat2 size={18} /> : savedProgress?.completed ? <Layers3 size={18} /> : <Play size={18} />} {reviewDue ? `Review lesson ${completedLessons}` : savedProgress?.completed ? "Page flashcards" : completedLessons ? "Continue learning" : "Start lesson 1"}</Link>
             {primaryHref !== pageCards && <Link className="button button-secondary" href={pageCards}><Layers3 size={18} /> Page flashcards</Link>}

@@ -1,3 +1,4 @@
+import { SearchButton } from "@/components/CourseSearch";
 import Link from "next/link";
 import {
   ArrowRight, ChartNoAxesColumn, BookOpenText, CalendarDays, Check, ChevronRight, LockKeyhole,
@@ -65,6 +66,7 @@ export default function Dashboard({ data }: { data: DashboardData | null }) {
           </div>
         </div>
 
+        <SearchButton />
         <section className="overview-grid" aria-label="Daily learning overview">
           <div className="continue-card">
             <SurahSeal surah={nextPage?.surahLabel} />

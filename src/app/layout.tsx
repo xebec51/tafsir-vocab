@@ -9,6 +9,7 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
 import "./study.css";
 import "./practice.css";
+import "./search.css";
 
 const arabicFont = Amiri_Quran({
   subsets: ["arabic"],

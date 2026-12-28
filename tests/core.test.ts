@@ -1,3 +1,5 @@
+import { indexCourse, findCourse, type SearchWord } from "../src/lib/course-search";
+import { lessonOccurrences } from "../src/lib/lesson-words";
 import { studyReport } from "../src/lib/study-report";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -232,4 +234,47 @@ test("history handles empty accounts, gaps and tied best streaks", () => {
   assert.equal(history.summary.current, 0);
   assert.equal(history.summary.best, 1);
   assert.deepEqual(history.runs.map(run => run.days), [1, 1]);
+});
+
+test("search matches unvocalized Arabic, roots, transliteration, meanings and references", () => {
+  const book: SearchWord = { id: 4, location: "15:1:4", arabic: "ٱلْكِتَـٰبِ", root: "ك ت ب",
+    latin: "l-kitābi", english: "the Book", indonesian: "Al Kitab", alternatives: ["Scripture"], lesson: 1, audioUrl: null };
+  const index = indexCourse([
+    { key: "15:1", unit: 1, page: 262, words: [book, { ...book, id: 5, location: "15:1:5",
+      arabic: "وَقُرْءَانٍۢ", latin: "waqur'ānin", english: "and a Quran", indonesian: "dan Al Qur'an", root: "ق ر أ", alternatives: [] }],
+      english: "the Book and a clear Quran", indonesian: "Kitab dan Al Quran" },
+    { key: "16:90", unit: 16, page: 277, words: [], english: "", indonesian: "" }
+  ]);
+  for (const query of ["كتاب", "الكتاب", "ٱلْكِتَـٰبِ", "كتب", "ك ت ب", "l kitaabi", "Book", "al kitab", "scripture"]) {
+    assert.equal(findCourse(index, query).words[0]?.word.id, 4, query);
+  }
+  for (const query of ["قرآن", "قران", "Qur'an"]) assert.equal(findCourse(index, query).words[0]?.word.id, 5, query);
+  for (const query of ["١٦:٩٠", "16:90", "An-Nahl 90", "Surat An Nahl ayat 90", "277"]) {
+    assert.equal(findCourse(index, query).ayahs[0]?.key, "16:90", query);
+  }
+  assert.equal(findCourse(index, "15:1", 2).words.length, 0);
+  assert.equal(findCourse(index, "الكتاب وقرآن").ayahs[0]?.key, "15:1");
+  assert.equal(findCourse(index, "clear Quran").preferAyahs, true);
+  assert.equal(findCourse(index, "!!!").ayahs.length, 0);
+});
+
+test("search falls back to everyday Arabic spelling and Indonesian romanization", () => {
+  const words = [
+    ["ٱلسَّمَـٰوَٰتِ", "l-samāwāti"], ["ٱلْحَيَوٰةَ", "l-ḥayata"], ["شَيْـًۭٔا", "shayan"], ["وَٱلْأَفْـِٔدَةَ", "wal-afidata"], ["جَنَّـٰتٍۢ", "jannātin"], ["تَشْكُرُونَ", "tashkurūna"]
+  ].map(([arabic, latin], id): SearchWord => ({ id, location: "16:1:" + id, arabic, latin, english: null, indonesian: null,
+    alternatives: [], root: null, lesson: null, audioUrl: null }));
+  const index = indexCourse([{ key: "16:1", unit: 6, page: 267, words, english: "", indonesian: "" }]);
+  const expected: [string, number][] = [["سموات", 0], ["السموات", 0], ["السماوات", 0], ["الحياة", 1], ["حياة", 1], ["شيئا", 2], ["الأفئدة", 3], ["jannah", 4], ["tasykurun", 5]];
+  for (const [query, id] of expected) assert.equal(findCourse(index, query).words[0]?.word.id, id, query);
+  assert.equal(findCourse(index, "ا").words.length > 0, true);
+  assert.equal(findCourse(index, "ء").words.length, 0);
+  assert.equal(findCourse(index, "zzz").words.length, 0);
+});
+
+test("lesson locations follow the first teachable occurrence and the core threshold", () => {
+  const items = [1, 2, 2, 3, 4, 5].map((id, index) => ({
+    index, curatedEnglish: null, lexeme: { id, courseStatus: id === 1 ? "SUPPORT" : "CORE", englishPrimary: "word" }
+  }));
+  assert.deepEqual(lessonOccurrences(items).map(item => item.index), [1, 3, 4, 5]);
+  assert.deepEqual(lessonOccurrences(items.slice(0, 5)).map(item => item.index), [0, 1, 3, 4]);
 });
