@@ -186,7 +186,7 @@ main:has(.focus-control[aria-pressed=true]) { padding-block: 12px; max-width: 82
   .achievements { font-size: 13px; gap: 12px; }
 }
 @media (max-width: 380px) {
-  .brand { font-size: 18px; }
+  .logo-word { height: 15px; }
   .header-actions { gap: 4px; }
   .account-loading { width: 40px; }
   .chapter .path-unit { grid-template-columns: 36px minmax(0,1fr) auto; }

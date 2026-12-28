@@ -100,6 +100,6 @@ html:has(.course-search[open]) { overflow: hidden; }
   .lookup-controls { font-size: 13px; }
 }
 @media (max-width: 344px) {
-  .brand > span:last-child { display: none; }
+  .logo-word { display: none; }
   .lookup-controls select { max-width: 84px; }
 }

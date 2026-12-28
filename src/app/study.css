@@ -6,14 +6,11 @@
   --shadow-md: 0 4px 12px rgb(25 34 30 / 6%);
 }
 h1, h2, h3, strong { font-weight: 600; }
-h1, .dashboard-shell h2, .result-card h2, .brand {
+h1, .dashboard-shell h2, .result-card h2 {
   font-family: var(--display);
   font-weight: 400;
   letter-spacing: -.025em;
 }
-.brand { font-size: 24px; color: var(--ink); gap: 8px; }
-.brand-mark { background: none; color: var(--primary); width: 32px; }
-.brand-mark svg { width: 30px; height: 30px; stroke-width: 1.7; }
 .app-header-inner { gap: 40px; }
 .nav-item, .sign-in-link { font-size: 14px; gap: 8px; }
 .nav-item { height: 40px; }
@@ -139,8 +136,9 @@ html { scroll-padding-block: 84px; }
 }
 @media (max-width: 720px) {
   .app-header-inner { gap: 8px; }
-  .brand { font-size: 20px; gap: 4px; }
-  .brand-mark svg { width: 24px; height: 24px; }
+  .brand { gap: 7px; }
+  .logo-mark { width: 34px; height: 34px; }
+  .logo-word { height: 16px; }
   .dashboard-heading { margin-bottom: 16px; }
   .dashboard-heading h1 { font-size: 32px; }
   .dashboard-heading time { display: none; }

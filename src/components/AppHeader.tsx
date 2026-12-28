@@ -1,6 +1,7 @@
 "use client";
 
 import ThemeToggle from "./ThemeToggle";
+import Logo from "@/components/Logo";
 import { SearchButton } from "@/components/CourseSearch";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -57,8 +58,7 @@ export default function AppHeader() {
     <header className="app-header">
       <div className="app-header-inner">
         <Link className="brand" href="/" prefetch={false} aria-label="TafsirVocab home">
-          <span className="brand-mark"><BookOpenText size={20} strokeWidth={2.2} /></span>
-          <span>TafsirVocab</span>
+          <Logo />
         </Link>
 
         <nav className="primary-nav" aria-label="Primary navigation">
