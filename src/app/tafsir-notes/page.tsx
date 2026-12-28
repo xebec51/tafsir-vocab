@@ -7,6 +7,8 @@ import { getTafsirPassageIndex, getTafsirVerseIndex } from "@/lib/tafsir-notes";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Tafsir notes" };
+
 export default async function TafsirNotesPage() {
   const learnerId = await getLearnerId();
   const [verses, passages] = await Promise.all([getTafsirVerseIndex(learnerId), getTafsirPassageIndex(learnerId)]);

@@ -9,6 +9,8 @@ import { JUZ_14 } from "@/lib/juz14";
 import StudyGoal from "./StudyGoal";
 import SurahSeal from "./SurahSeal";
 import DailyStreak from "@/components/DailyStreak";
+import { InstallCard } from "@/components/InstallApp";
+import LockedItems from "@/components/LockedItems";
 
 function lessonCountFor(coreWordCount: number, savedLessonCount?: number) {
   return Math.max(savedLessonCount ?? 1, Math.max(1, Math.ceil(coreWordCount / 6)));
@@ -98,6 +100,8 @@ export default function Dashboard({ data }: { data: DashboardData | null }) {
           </div>
         </section>
 
+        <InstallCard />
+
         <section className="priority-section" aria-labelledby="priority-title">
           <h2 id="priority-title">Quick practice</h2>
           <div className="priority-grid">
@@ -146,7 +150,7 @@ export default function Dashboard({ data }: { data: DashboardData | null }) {
               return <section className="chapter" key={chapter.number}>
                 <h3><span>{chapter.name}</span><span lang="ar" dir="rtl" className="arabic">{chapter.arabic}</span></h3>
                 <div className="path-list">
-                  {units.map((unit) => {
+                  <LockedItems noun="unit" lockedFrom={units.findIndex((unit) => unit.unitNumber > 1 && !pageMap.get(unit.unitNumber - 1)?.progress?.completed && !pageMap.get(unit.unitNumber)?.progress?.completed && unit.unitNumber !== nextUnit)}>{units.map((unit) => {
                     const page = pageMap.get(unit.unitNumber);
                     const stars = page?.progress?.completed ? (page.progress.masteryStars ?? 0) : 0;
                     const previous = unit.unitNumber === 1 ? null : pageMap.get(unit.unitNumber - 1);
@@ -187,7 +191,7 @@ export default function Dashboard({ data }: { data: DashboardData | null }) {
                     ) : (
                       <div className={`path-unit ${status}`} key={unit.unitNumber} aria-disabled="true">{card}</div>
                     );
-                  })}
+                  })}</LockedItems>
                 </div>
               </section>;
             })}

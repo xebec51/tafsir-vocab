@@ -2,6 +2,7 @@ import { SearchButton } from "@/components/CourseSearch";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { BookOpen, BookOpenText, Check, ChevronRight, Layers3, LockKeyhole, Play, Repeat2 } from "lucide-react";
+import LockedItems from "@/components/LockedItems";
 import ExerciseSession from "@/components/ExerciseSession";
 import { getUnitCourse, getUnitOverview, isUnitUnlocked, lessonSlice, maxAccessibleLesson } from "@/lib/course";
 import { getLearnerId } from "@/lib/session";
@@ -9,6 +10,10 @@ import { getLearnerId } from "@/lib/session";
 export const dynamic = "force-dynamic";
 
 type UnitSearchParams = { lesson?: string };
+
+export async function generateMetadata({ params }: { params: Promise<{ unit: string }> }) {
+  return { title: `Unit ${(await params).unit}` };
+}
 
 export default async function UnitPage({ params, searchParams }: { params: Promise<{ juz: string; unit: string }>; searchParams: Promise<UnitSearchParams> }) {
   const { juz, unit } = await params;
@@ -69,7 +74,7 @@ export default async function UnitPage({ params, searchParams }: { params: Promi
               </div>
             </div>
             <div className="lesson-picker-grid">
-              {Array.from({ length: lessonCount }, (_, index) => {
+              <LockedItems noun="lesson" lockedFrom={accessibleLesson < lessonCount ? accessibleLesson : -1}>{Array.from({ length: lessonCount }, (_, index) => {
                 const lessonNumber = index + 1;
                 const isCompleted = lessonNumber <= reviewedLessons;
                 const needsReview = lessonNumber <= completedLessons && lessonNumber > reviewedLessons;
@@ -109,7 +114,7 @@ export default async function UnitPage({ params, searchParams }: { params: Promi
                 ) : (
                   <div className={`lesson-picker-card ${status}`} aria-disabled="true" key={lessonNumber}>{content}</div>
                 );
-              })}
+              })}</LockedItems>
             </div>
           </section>
       </main>

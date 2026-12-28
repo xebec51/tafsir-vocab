@@ -13,7 +13,7 @@ test("follows the device theme until the learner chooses one, then remembers it"
 
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(html).toHaveAttribute("data-theme", "dark");
-  await expect(themeColor).toHaveAttribute("content", "#101714");
+  await expect(themeColor).toHaveAttribute("content", "#141c18");
 
   await page.getByRole("button", { name: "Switch to light mode" }).click();
   await expect(html).toHaveAttribute("data-theme", "light");
@@ -21,7 +21,7 @@ test("follows the device theme until the learner chooses one, then remembers it"
   await page.reload();
   await expect(html).toHaveAttribute("data-theme", "light");
   await expect(themeColor).toHaveCount(1);
-  await expect(themeColor).toHaveAttribute("content", "#f1f4f1");
+  await expect(themeColor).toHaveAttribute("content", "#ffffff");
 
   await page.getByRole("radio", { name: /^Device default Follow your device’s light/ }).check();
   await expect(html).toHaveAttribute("data-theme", "dark");

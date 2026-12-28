@@ -276,6 +276,15 @@ QF_CLIENT_SECRET
 
 Run database migration + seed + Juz import once against the production database before study use. Check `/setup` afterward; it should report 20 seeded pages and non-zero word occurrences.
 
+## Installable app (PWA)
+
+A production build can be installed from the browser. Settings → Install app shows the button or the steps for the device.
+
+- `src/app/manifest.ts` describes the app; icons are in `public/icons`.
+- `public/sw.js` keeps opened pages for offline reading for up to 7 days. Quizzes, audio and saving progress need a connection. Raise `VERSION` in that file when its caching rules change.
+- Sign-in, setup, admin and practice-session pages are never saved. Signing in or out removes saved pages.
+- `npm run dev` does not register the service worker. Test it with `npm run build` and `npm run start -- --port 3100`, then `npm run test:e2e -- pwa.spec.ts`.
+
 ## Account and privacy model
 
 Users can study anonymously with a random `tv_learner` HTTP-only cookie. Creating an account claims that browser's progress; signing in later restores the same PostgreSQL-backed learner record across devices and deployments. Signing out rotates the anonymous identity so account progress is never reused by the logged-out browser.

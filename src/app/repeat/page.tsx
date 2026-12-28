@@ -132,6 +132,8 @@ async function RepeatHub({ learnerId }: { learnerId: string }) {
   );
 }
 
+export const metadata = { title: "Repeat rounds" };
+
 export default async function RepeatPage({ searchParams }: { searchParams: Promise<RepeatSearchParams> }) {
   const query = await searchParams;
   const learnerId = await getLearnerId();

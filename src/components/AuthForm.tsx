@@ -2,6 +2,7 @@
 
 import { ArrowRight, Check, LockKeyhole, Mail, UserRound } from "lucide-react";
 import { FormEvent, useState } from "react";
+import { clearSavedPages } from "@/lib/pwa";
 
 export default function AuthForm({ nextPath = "/" }: { nextPath?: string }) {
   const [mode, setMode] = useState<"login" | "signup">("login");
@@ -26,6 +27,7 @@ export default function AuthForm({ nextPath = "/" }: { nextPath?: string }) {
         setError(data.error ?? "Unable to continue.");
         return;
       }
+      await clearSavedPages();
       window.location.href = nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/";
     } catch {
       setError("Unable to connect. Check your connection and try again.");
@@ -53,7 +55,7 @@ export default function AuthForm({ nextPath = "/" }: { nextPath?: string }) {
         {error ? <div className="form-error" role="alert">{error}</div> : null}
         <button className="button button-primary button-wide" disabled={submitting}>{submitting ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}{!submitting ? <ArrowRight size={18} /> : null}</button>
       </form>
-      <div className="auth-assurance"><Check size={17} /><span>Progress is stored per account in PostgreSQL and restored on every device after sign in.</span></div>
+      <div className="auth-assurance"><Check size={17} /><span>Your progress is saved to your account and restored on every device where you sign in.</span></div>
     </div>
   );
 }

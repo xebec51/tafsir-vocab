@@ -4,7 +4,8 @@ export type ResolvedTheme = "light" | "dark";
 export const THEME_KEY = "tv.theme.v1";
 export const THEME_CHANGED_EVENT = "tv:theme-changed";
 export const DARK_QUERY = "(prefers-color-scheme: dark)";
-export const THEME_COLORS: Record<ResolvedTheme, string> = { light: "#f1f4f1", dark: "#101714" };
+// Matches the header, so the phone status bar and header read as one surface.
+export const THEME_COLORS: Record<ResolvedTheme, string> = { light: "#ffffff", dark: "#141c18" };
 
 export function parseThemePreference(value: unknown): ThemePreference {
   return value === "light" || value === "dark" ? value : "system";

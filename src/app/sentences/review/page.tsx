@@ -5,6 +5,8 @@ import MaterialEditLink from "@/components/MaterialEditLink";
 import { prisma } from "@/lib/prisma";
 import { getLearnerId } from "@/lib/session";
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Sentence review" };
+
 export default async function SentenceReviewPage() {
   const learnerId = await getLearnerId();
   const due = await prisma.sentenceProgress.findMany({ where: { learnerId, nextReviewAt: { lte: new Date() }, segment: { curationStatus: "READY", page: { juzId: 14 } } }, orderBy: { nextReviewAt: "asc" }, take: 100, include: { segment: { include: { verse: true, page: true } } } });

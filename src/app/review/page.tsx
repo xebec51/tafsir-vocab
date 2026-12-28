@@ -11,6 +11,8 @@ import { wordChoicePool } from "@/lib/contextual-quiz";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Review" };
+
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ scope?: string; session?: string; page?: string; round?: string; view?: string }> }) {
   const params = await searchParams;
   const tabs = [

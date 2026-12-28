@@ -10,6 +10,9 @@ import { sentencePageDetail } from "@/lib/sentence-course";
 import { getLearnerId } from "@/lib/session";
 import { MODE_LABELS, sentenceStatus, type SentenceMode } from "@/lib/sentence-quiz";
 export const dynamic = "force-dynamic";
+export async function generateMetadata({ params }: { params: Promise<{ page: string }> }) {
+  return { title: `Sentences, page ${(await params).page}` };
+}
 export default async function SentencePage({ params }: { params: Promise<{ page: string }> }) {
   const number = Number((await params).page);
   if (!Number.isInteger(number) || number < 262 || number > 281) notFound();

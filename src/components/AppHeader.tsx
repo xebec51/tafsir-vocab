@@ -8,6 +8,7 @@ import { useEffect, useRef } from "react";
 import { useAccount } from "@/components/AccountProvider";
 import { BookOpenText, FileText, Home, Languages, LogIn, LogOut, RotateCcw, Settings, UserRound } from "lucide-react";
 import { PROGRESS_UPDATED_EVENT } from "@/lib/progress-client";
+import { clearSavedPages } from "@/lib/pwa";
 
 const navigation = [
   { href: "/", label: "Learn", icon: Home },
@@ -48,6 +49,7 @@ export default function AppHeader() {
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
+    await clearSavedPages();
     window.location.href = "/";
   }
 

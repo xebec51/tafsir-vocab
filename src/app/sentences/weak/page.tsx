@@ -6,6 +6,8 @@ import MaterialEditLink from "@/components/MaterialEditLink";
 import { prisma } from "@/lib/prisma";
 import { getLearnerId } from "@/lib/session";
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Weak sentences" };
+
 export default async function WeakSentencesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const pageParam = (await searchParams).page;
   const page = pageParam ? Number(pageParam) : undefined;

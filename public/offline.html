@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Offline | TafsirVocab</title>
+<script>
+try { var p = localStorage.getItem("tv.theme.v1"); } catch (e) {}
+document.documentElement.dataset.theme = p === "light" || p === "dark" ? p : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<style>
+:root { --ink: #17231f; --muted: #586863; --line: #dfe5e1; --surface: #fff; --canvas: #f8f8f5; --primary: #116650; --on: #fff; color-scheme: light; }
+:root[data-theme="dark"] { --ink: #e6ede9; --muted: #9aa9a3; --line: #2a3731; --surface: #18211d; --canvas: #101714; --primary: #5fc4a0; --on: #0b1c16; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; display: grid; place-content: center; padding: 32px 20px; background: var(--canvas); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { width: min(100vw - 40px, 420px); }
+img { display: block; border-radius: 16px; }
+h1 { margin: 24px 0 8px; font: 400 32px/1.2 Georgia, "Times New Roman", serif; letter-spacing: -.02em; }
+p { margin: 0; color: var(--muted); }
+button { width: 100%; min-height: 48px; margin-top: 24px; border: 0; border-radius: 10px; background: var(--primary); color: var(--on); font: inherit; font-weight: 600; }
+section { margin-top: 32px; }
+h2 { margin: 0 0 8px; font-size: 16px; }
+ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+li + li { border-top: 1px solid var(--line); }
+a { display: block; padding: 14px 16px; color: var(--ink); text-decoration: none; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <img src="/icons/icon-192.png" width="64" height="64" alt="">
+  <h1>You’re offline</h1>
+  <p>This page hasn’t been saved on this device. It will load when your connection returns.</p>
+  <button type="button" onclick="location.reload()">Try again</button>
+  <section hidden>
+    <h2>Saved on this device</h2>
+    <ul></ul>
+  </section>
+</main>
+<script>
+addEventListener("online", function () { location.reload(); });
+function label(url) {
+  var path = url.pathname, match, lesson = url.searchParams.get("lesson");
+  if (path === "/") return "Learning path";
+  if (path === "/sentences") return "Sentence pages";
+  if ((match = path.match(/^\/sentences\/(\d+)$/))) return "Sentences, page " + match[1];
+  if ((match = path.match(/^\/learn\/14\/(\d+)$/))) return "Unit " + match[1] + (lesson ? ", lesson " + lesson : "");
+  if ((match = path.match(/^\/tafsir-notes\/(\d+)\/(\d+)$/))) return "Notes, ayah " + match[1] + ":" + match[2];
+  return null;
+}
+(async function () {
+  var cache = await caches.open("tv-pages"), list = document.querySelector("ul"), items = [];
+  for (var request of await cache.keys()) {
+    var url = new URL(request.url), text = label(url), saved = await cache.match(request, { ignoreVary: true });
+    if (text && saved && Date.now() - Number(saved.headers.get("x-tv-saved-at")) <= 6048e5) items.push([text, url.pathname + url.search]);
+  }
+  items.reverse().slice(0, 8).forEach(function (item) {
+    var row = document.createElement("li"), link = document.createElement("a");
+    link.textContent = item[0]; link.href = item[1]; row.append(link); list.append(row);
+  });
+  document.querySelector("section").hidden = !items.length;
+})().catch(function () {});
+</script>
+</body>
+</html>

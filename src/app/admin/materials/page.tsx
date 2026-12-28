@@ -2,6 +2,8 @@ import Link from "next/link";
 import MaterialEditor from "@/components/MaterialEditor";
 import { AdminError, requireAdmin } from "@/lib/admin";
 
+export const metadata = { title: "Edit material" };
+
 export default async function AdminMaterialsPage({ searchParams }: { searchParams: Promise<{ kind?: string; id?: string }> }) {
   try {
     await requireAdmin();

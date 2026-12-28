@@ -1,0 +1,86 @@
+/* Installed app, offline state and phone layout */
+.app-header { height: calc(68px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+body { padding-top: calc(68px + env(safe-area-inset-top)); padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+.app-header, .mobile-nav { -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.mobile-nav { background: var(--surface); }
+
+.offline-notice { width: min(1180px, 100% - 40px); margin: 16px auto -16px; display: flex; align-items: flex-start; gap: 10px; border: 1px solid var(--gold-line); border-radius: 12px; padding: 12px 14px; background: var(--gold-soft); color: var(--gold-ink); font-size: 14px; line-height: 1.5; }
+.offline-notice svg { flex-shrink: 0; margin-top: 2px; }
+
+.install-card { position: relative; margin-top: 20px; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 14px; border: 1px solid var(--primary-line); border-radius: 14px; padding: 14px 16px; background: var(--primary-soft); }
+.install-card-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--surface); color: var(--primary); }
+.install-card > div { display: grid; gap: 2px; font-size: 15px; }
+.install-card > div span { color: var(--ink-soft); font-size: 13px; }
+.install-dismiss { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--ink-soft); }
+.install-steps { margin: 0; padding-left: 20px; display: grid; gap: 10px; font-size: 14px; line-height: 1.6; }
+.install-steps a { color: var(--primary); font-weight: 600; text-decoration: underline; }
+.install-done { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--primary-strong); font-weight: 600; font-size: 14px; }
+.install-note { margin: 16px 0 0; }
+
+/* Folded locked units and lessons */
+.locked-items { grid-column: 1 / -1; }
+.locked-items > summary { min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 10px; color: var(--primary); font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
+.locked-items > summary::-webkit-details-marker { display: none; }
+.locked-items > summary:hover { background: var(--primary-tint); }
+.locked-items:not([open]) .when-open, .locked-items[open] .when-closed { display: none; }
+/* Where supported, the open list sits above its toggle. */
+.locked-items[open] { display: flex; flex-direction: column; }
+.locked-items[open] > summary { order: 1; }
+.lesson-picker-grid .locked-items-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.chapter .path-unit:has(+ .locked-items:not([open]))::before { display: none; }
+
+@media (max-width: 720px) {
+  .app-header { height: calc(60px + env(safe-area-inset-top)); }
+  body { padding-top: calc(60px + env(safe-area-inset-top)); }
+  .account-loading { width: 40px; }
+  .offline-notice { width: calc(100% - 24px); margin-top: 12px; }
+  .install-card { grid-template-columns: auto 1fr; padding-right: 44px; }
+  .install-card .button { grid-column: 1 / -1; margin-right: -28px; }
+  .install-dismiss { position: absolute; top: 4px; right: 4px; }
+  .lesson-picker-grid .locked-items-list { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .page-heading { gap: 14px; margin-bottom: 22px; }
+
+  .sentence-subnav { gap: 6px 18px; margin-bottom: 12px; }
+  .sentence-subnav a { min-height: 40px; }
+  .sentence-subnav svg { display: none; }
+  .sentence-overview strong { line-height: 1.3; }
+  .sentence-overview strong span { font-size: 13px; }
+  .sentence-overview { grid-template-columns: 1fr auto; gap: 14px 12px; padding: 16px 0; }
+  .sentence-overview-progress { grid-column: 1 / -1; grid-row: 2; }
+  .sentence-overview > a { grid-column: 2; grid-row: 1; align-self: center; gap: 4px; padding-inline: 10px; font-size: 13px; }
+  .sentence-filters { flex-wrap: nowrap; overflow-x: auto; margin: 16px -12px 14px; padding: 2px 12px; scrollbar-width: none; }
+  .sentence-filters::-webkit-scrollbar { display: none; }
+  .sentence-filters button { flex-shrink: 0; min-height: 40px; }
+
+  /* One compact row for each Mushaf page */
+  .sentence-page-grid { gap: 10px; }
+  .sentence-page-card { grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 16px; }
+  .sentence-card-top { grid-column: 2; grid-row: 1; justify-self: end; margin: 0; }
+  .sentence-card-top svg, .sentence-card-footer { display: none; }
+  .sentence-page-card h2 { grid-column: 1; grid-row: 1; font-size: 18px; }
+  .sentence-surah { grid-column: 1; font-weight: 500; }
+  .sentence-page-card > .tiny { grid-column: 2; text-align: right; align-self: center; }
+  .sentence-card-stats, .sentence-page-card > .progress-track { grid-column: 1 / -1; }
+  .sentence-card-stats { grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px; margin: 8px 0 4px; }
+  .sentence-card-stats > div { flex-direction: column-reverse; gap: 0; }
+  .sentence-card-stats dt { font-size: 11px; }
+  .sentence-page-card.unstarted .sentence-card-stats, .sentence-page-card.unstarted > .progress-track { display: none; }
+
+  /* One main action, then the other lesson tools on a single row */
+  .lesson-shell .lesson-toolbar { display: flex; gap: 8px; }
+  .lesson-shell .lesson-toolbar .button-primary { flex: 1 0 100%; min-height: 48px; }
+  .lesson-shell .lesson-toolbar .button-secondary { flex: 1 1 0; gap: 6px; padding-inline: 6px; font-size: 13px; white-space: nowrap; }
+  .lesson-shell .lesson-toolbar .button-secondary svg { width: 16px; height: 16px; flex-shrink: 0; }
+}
+@media (max-width: 500px) {
+  .review-tabs { grid-template-columns: repeat(4, auto); }
+  .review-tabs a { min-height: 44px; padding-inline: 4px; text-align: center; white-space: nowrap; }
+}
+@media (max-width: 430px) {
+  .lesson-shell .lesson-toolbar:not(:has(.button-primary)) svg { display: none; }
+}
+@media (max-width: 350px) {
+  .lesson-shell .lesson-toolbar .button-secondary { padding-inline: 2px; font-size: 12px; }
+}
