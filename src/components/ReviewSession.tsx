@@ -21,6 +21,7 @@ export default function ReviewSession({
   words: initialWords,
   distractors,
   mode,
+  weak = mode === "weak",
   nextSessionHref,
   onNextRound,
   sessionNumber,
@@ -28,7 +29,9 @@ export default function ReviewSession({
 }: {
   words: CourseWord[];
   distractors: CourseWord[];
-  mode: "saved" | "due" | "all" | "weak" | "page";
+  mode: "saved" | "due" | "all" | "weak" | "page" | "custom";
+  /** Counts correct answers toward the weak-word target. Every word must be weak. */
+  weak?: boolean;
   nextSessionHref?: string;
   onNextRound?: () => void;
   sessionNumber?: number;
@@ -59,7 +62,7 @@ export default function ReviewSession({
     if (!initialWords.length || sessionId.current) return;
     let cancelled = false;
     creation.current ??= (async () => {
-      const created = await fetch("/api/study-sessions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: mode === "weak" ? "WEAK" : mode === "all" ? "ALL" : "REVIEW", wordIds: initialWords.map((item) => item.lexemeId), occurrenceIds: initialWords.map((item) => item.occurrenceId) }) });
+      const created = await fetch("/api/study-sessions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: weak ? "WEAK" : mode === "all" ? "ALL" : "REVIEW", wordIds: initialWords.map((item) => item.lexemeId), occurrenceIds: initialWords.map((item) => item.occurrenceId) }) });
       const payload = await created.json();
       if (!created.ok || typeof payload.id !== "string" || !Array.isArray(payload.words)) throw new Error(payload.error || "Review session could not be started.");
       return payload;
@@ -80,7 +83,7 @@ export default function ReviewSession({
       setSaveError(error instanceof Error ? error.message : "Review session could not be started.");
     });
     return () => { cancelled = true; };
-  }, [initialWords, mode, startRetry]);
+  }, [initialWords, mode, weak, startRetry]);
 
   useEffect(() => {
     if (queue.length || (!nextSessionHref && !onNextRound)) return;
@@ -156,13 +159,13 @@ export default function ReviewSession({
 
   if (!queue.length && (nextSessionHref || onNextRound)) return <div ref={revealStep} className="result-card"><div className="result-icon"><Check size={34} /></div><div className="kicker">Session {sessionNumber} complete</div><h2>{sessionScore}% session score</h2><p>{correctAttempts} correct answers in {attemptCount} attempts. Preparing session {(sessionNumber ?? 0) + 1} of {sessionTotal}.</p><div className="loading-state"><span className="loading-spinner" /> Opening the next session...</div></div>;
 
-  if (!queue.length) return <div ref={revealStep} className="result-card"><div className="result-icon"><Check size={34} /></div><div className="kicker">{mode === "weak" ? "Remedial round complete" : mode === "all" ? "Full review mastered" : mode === "page" ? "Page review mastered" : "Review mastered"}</div><h2>{sessionScore}% session score</h2><p>{correctAttempts} correct answers in {attemptCount} attempts. {mode === "weak" ? "Correct recall advanced each word one step toward its 3/3 weak-word target." : mode === "all" ? "Every learned word was answered correctly before this session closed." : mode === "saved" ? "Every bookmarked word in this round was recalled correctly." : mode === "page" ? "Every vocabulary word on this Mushaf page was recalled correctly." : "Every scheduled word was recalled correctly and its SRS interval has been updated."}</p><div className="toolbar centered"><Link className="button button-primary" href={mode === "saved" ? "/review?scope=saved" : mode === "all" ? "/review?scope=all" : mode === "weak" ? "/review?scope=weak-list" : mode === "page" ? "/repeat" : "/"}>{mode === "saved" ? "View bookmarks" : mode === "all" ? "Review them again" : mode === "weak" ? "View weak words" : mode === "page" ? "Choose another page" : "Back to dashboard"}</Link>{mode === "all" ? <Link className="button button-secondary" href="/">Dashboard</Link> : null}</div></div>;
+  if (!queue.length) return <div ref={revealStep} className="result-card"><div className="result-icon"><Check size={34} /></div><div className="kicker">{mode === "weak" ? "Remedial round complete" : mode === "all" ? "Full review mastered" : mode === "page" ? "Page review mastered" : "Review mastered"}</div><h2>{sessionScore}% session score</h2><p>{correctAttempts} correct answers in {attemptCount} attempts. {mode === "weak" ? "Correct recall advanced each word one step toward its 3/3 weak-word target." : mode === "all" ? "Every learned word was answered correctly before this session closed." : mode === "saved" ? "Every bookmarked word in this round was recalled correctly." : mode === "custom" ? weak ? "Correct recall advanced each word one step toward its 3/3 weak-word target." : "Every word you chose was recalled correctly." : mode === "page" ? "Every vocabulary word on this Mushaf page was recalled correctly." : "Every scheduled word was recalled correctly and its SRS interval has been updated."}</p><div className="toolbar centered"><Link className="button button-primary" href={mode === "saved" ? "/review?scope=saved" : mode === "all" ? "/review?scope=all" : mode === "weak" ? "/review?scope=weak-list" : mode === "custom" ? "/review?scope=custom" : mode === "page" ? "/repeat" : "/"}>{mode === "saved" ? "View bookmarks" : mode === "all" ? "Review them again" : mode === "weak" ? "View weak words" : mode === "custom" ? "Choose again" : mode === "page" ? "Choose another page" : "Back to dashboard"}</Link>{mode === "all" || mode === "custom" ? <Link className="button button-secondary" href="/">Dashboard</Link> : null}</div></div>;
 
   return (
     <div ref={feedback === null ? revealStep : null} className="exercise-card review-card" data-started={checking || !!answer || attemptCount > 0}>
       <FocusControl />
       <div className={mode === "page" ? "quiz-status page-review-status" : "quiz-status"}>
-        <span><RotateCcw size={15} /> {mode === "weak" ? "Weak-word remediation" : mode === "all" ? `All learned words${sessionNumber ? ` · Session ${sessionNumber}/${sessionTotal}` : ""}` : mode === "saved" ? "Bookmarks" : mode === "page" ? "Mushaf page review" : "Spaced review"}</span>
+        <span><RotateCcw size={15} /> {mode === "weak" ? "Weak-word remediation" : mode === "all" ? `All learned words${sessionNumber ? ` · Session ${sessionNumber}/${sessionTotal}` : ""}` : mode === "saved" ? "Bookmarks" : mode === "custom" ? `Your selection${(sessionTotal ?? 1) > 1 ? ` · Round ${sessionNumber}/${sessionTotal}` : ""}` : mode === "page" ? "Mushaf page review" : "Spaced review"}</span>
         <strong>{sessionScore}% score <small>{score} / {words.length} mastered</small></strong>
         {mode === "page" && <WordBookmark key={word.occurrenceId} id={word.occurrenceId} />}
       </div>

@@ -2,7 +2,7 @@ import { SearchButton } from "@/components/CourseSearch";
 import Link from "next/link";
 import {
   ArrowRight, ChartNoAxesColumn, BookOpenText, CalendarDays, Check, ChevronRight, LockKeyhole,
-  Repeat2, RotateCcw, Star, Target
+  ListChecks, Repeat2, RotateCcw, Star, Target
 } from "lucide-react";
 import type { DashboardData } from "@/lib/dashboard";
 import { JUZ_14 } from "@/lib/juz14";
@@ -105,6 +105,11 @@ export default function Dashboard({ data }: { data: DashboardData | null }) {
         <section className="priority-section" aria-labelledby="priority-title">
           <h2 id="priority-title">Quick practice</h2>
           <div className="priority-grid">
+            <Link className="priority-item choose-review" href="/review?scope=custom">
+              <span className="priority-icon"><ListChecks size={20} /></span>
+              <div><strong>Choose what to review</strong><span>Pages, lessons, ayahs or word lists</span></div>
+              <ChevronRight size={18} />
+            </Link>
             <Link className="priority-item" href="/review">
               <span className="priority-icon review"><RotateCcw size={20} /></span>
               <div><strong>Spaced review</strong><span>{data.due} due now</span></div>

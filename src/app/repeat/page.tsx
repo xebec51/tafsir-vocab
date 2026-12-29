@@ -102,6 +102,7 @@ async function RepeatHub({ learnerId }: { learnerId: string }) {
             <span className="section-label">Page review</span>
             <h2 id="repeat-pages-title">Choose a Mushaf page</h2>
             <p>Review every vocabulary word on a page, or open its lessons one by one.</p>
+            <Link className="text-link" href="/review?scope=custom">Choose several pages or lessons</Link>
           </div>
         </div>
         <div className="path-list">

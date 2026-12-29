@@ -205,6 +205,7 @@ Open:
 - `/` — learning path/dashboard
 - `/learn/14/1` — first unit
 - `/review` — spaced repetition
+- `/review?scope=custom` — review chosen pages, lessons or ayahs, by word state, as a quiz or flashcards
 - `/weak-words` — error bank
 - `/tafsir-practice` — English Tafsir self-explanation
 - `/setup` — deployment/data diagnostics

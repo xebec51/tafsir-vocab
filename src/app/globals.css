@@ -541,7 +541,7 @@ a.lesson-picker-card:hover { border-color: var(--line-hover); transform: transla
 .loading-spinner { width: 20px; height: 20px; border: 2px solid var(--line); border-top-color: var(--primary); border-radius: 50%; animation: spin .75s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.review-tabs { width: min(100%, 600px); margin: 0 auto 18px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; border-radius: 8px; padding: 3px; background: var(--trough); }
+.review-tabs { width: min(100%, 600px); margin: 0 auto 18px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; border-radius: 8px; padding: 3px; background: var(--trough); }
 .review-tabs a { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .review-tabs a:hover { color: var(--ink); }
 .review-tabs a.active { background: var(--surface-raised); color: var(--primary-strong); box-shadow: var(--shadow-sm); }

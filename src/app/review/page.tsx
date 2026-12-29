@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { RotateCcw } from "lucide-react";
+import CustomReview from "@/components/CustomReview";
 import WeakWords from "@/components/WeakWords";
 import SavedWords from "@/components/SavedWords";
 import ReviewOptions from "@/components/ReviewOptions";
 import ReviewSession from "@/components/ReviewSession";
 import { countLearnedWords, getCourseDistractorWords, getLearnedWords, getReviewWords, getWeakReviewWords } from "@/lib/course";
+import type { CustomReviewParams } from "@/lib/custom-review";
 import { allReviewSessionPlan } from "@/lib/review-plan";
 import { getLearnerId } from "@/lib/session";
 import { wordChoicePool } from "@/lib/contextual-quiz";
@@ -13,13 +15,14 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Review" };
 
-export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ scope?: string; session?: string; page?: string; round?: string; view?: string }> }) {
+export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ scope?: string; session?: string; page?: string; round?: string; view?: string; edit?: string } & CustomReviewParams> }) {
   const params = await searchParams;
   const tabs = [
     ["due", "Due now", "/review"],
-    ["weak-list", "Weak words", "/review?scope=weak-list"],
+    ["weak-list", "Weak", "/review?scope=weak-list"],
     ["saved", "Bookmarks", "/review?scope=saved"],
-    ["all", "All learned", "/review?scope=all"]
+    ["all", "Learned", "/review?scope=all"],
+    ["custom", "Choose", "/review?scope=custom"]
   ];
   const current = params.scope === "weak" ? "weak-list" : params.scope ?? "due";
   return <main className="shell narrow-shell">
@@ -27,7 +30,8 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       {tabs.map(([key, label, href]) => <Link key={key} href={href} prefetch={false}
         aria-current={current === key ? "page" : undefined} className={current === key ? "active" : ""}>{label}</Link>)}
     </nav>
-    {current === "saved" ? <SavedWords cards={params.view === "cards"} page={Number(params.page)} round={Number(params.round)} />
+    {current === "custom" ? <CustomReview {...params} />
+      : current === "saved" ? <SavedWords cards={params.view === "cards"} page={Number(params.page)} round={Number(params.round)} />
       : params.scope === "weak-list" ? <><h1>Weak words</h1><WeakWords /></>
       : <ReviewPractice {...params} />}
   </main>;
